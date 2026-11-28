@@ -18,30 +18,23 @@ async function ricordaApri(vault){
   RICORDATO=true; await apriCache(); await start(); return true;
 }
 const REM=`<label class="row small rem"><input type="checkbox" id="rem"> <span><b>Ricorda questo computer per ${RICORDA_GG} giorni</b>: non chiede più la password. Solo sul tuo computer personale, mai sui PC del negozio.</span></label>`;
-async function showLock(manuale){
+async function showLock(){
   const vault=await kvGet('vault');
-  if(vault&&!manuale&&await ricordaApri(vault)) return;
-  const box=$('#lockbox'); const cv=!vault&&!manuale?await cucinaVault():null;
+  if(vault&&await ricordaApri(vault)) return;
+  const box=$('#lockbox');
   if(vault){
-    box.innerHTML=`<img src="icons/icon-192.png" alt=""><h2>Preventivi La Magiostra</h2><p class="mut small">App protetta. Inserisci la password.</p>
+    box.innerHTML=`<img src="icons/icon-192.png" alt=""><h2>Preventivi La Magiostra</h2><p class="mut small">App protetta. Inserisci la password dei Preventivi.</p>
     <label class="f">Password<input class="i" id="pw" type="password" autocomplete="current-password"></label>${REM}
     <div class="row"><button class="b p" data-act="unlock">Apri</button></div><div id="lmsg"></div>
-    <p class="small mut" style="margin-top:18px">Password dimenticata? Su questo computer si può solo <a href="#" data-act="reset">cancellare l'accesso</a> e ricollegarlo: i preventivi restano al sicuro nell'archivio online.</p>`;
+    <p class="small mut" style="margin-top:18px">Password dimenticata? Su questo computer si può solo <a href="#" data-act="reset">cancellare l'accesso</a> e ricollegarlo con la chiave GitHub: i preventivi restano al sicuro nell'archivio online.</p>`;
     $('#pw').focus();
-  } else if(cv){
-    box.innerHTML=`<img src="icons/icon-192.png" alt=""><h2>Preventivi La Magiostra</h2>
-    <p class="mut small">Primo avvio. Su questo computer c'è già l'app <b>Cucina</b>: scrivi la sua password e uso la stessa chiave GitHub. Anche i Preventivi si apriranno con questa password.</p>
-    <label class="f">Password della Cucina<input class="i" id="cpw" type="password" autocomplete="current-password"></label>
-    <label class="f">Nome di questo computer<input class="i" id="nome" placeholder="es. Mac Giovanni"></label>${REM}
-    <div class="row"><button class="b p" data-act="setupcucina">Collega e apri</button><button class="b" data-act="manuale">Incolla la chiave a mano</button></div><div id="lmsg"></div>`;
-    $('#cpw').focus();
   } else {
     box.innerHTML=`<img src="icons/icon-192.png" alt=""><h2>Preventivi La Magiostra</h2>
-    <p class="mut small">Primo avvio su questo computer. Scegli la password per aprire l'app e incolla la chiave GitHub della Cucina (la stessa). La chiave resta qui <b>cifrata con la password</b>.</p>
-    <label class="f">Password (almeno 10 caratteri)<input class="i" id="pw1" type="password" autocomplete="new-password"></label>
+    <p class="mut small">Primo avvio su questo computer. Scegli una password <b>solo per i Preventivi</b> e incolla la chiave GitHub. L'app è separata dalla Cucina: password e accesso sono suoi. La chiave resta qui <b>cifrata con la password</b>.</p>
+    <label class="f">Password dei Preventivi (almeno 10 caratteri)<input class="i" id="pw1" type="password" autocomplete="new-password"></label>
     <label class="f">Ripeti la password<input class="i" id="pw2" type="password" autocomplete="new-password"></label>
-    <label class="f">Chiave GitHub della Cucina<input class="i" id="tok" type="password" placeholder="github_pat_…" autocomplete="off"></label>
-    <label class="f">Archivio della cucina<input class="i" id="repo" value="${esc(DEF_REPO)}"></label>
+    <label class="f">Chiave GitHub<input class="i" id="tok" type="password" placeholder="github_pat_…" autocomplete="off"></label>
+    <label class="f">Archivio (dove leggo il ricettario e salvo i preventivi)<input class="i" id="repo" value="${esc(DEF_REPO)}"></label>
     <label class="f">Nome di questo computer<input class="i" id="nome" placeholder="es. Mac Giovanni"></label>${REM}
     <div class="row"><button class="b p" data-act="setup">Collega e apri</button></div><div id="lmsg"></div>`;
     $('#pw1').focus();
@@ -59,16 +52,6 @@ async function creaVault(pw){
   KEY=await deriveKey(pw,salt,PBKDF2_ITER);
   await kvSet('vault',{v:1,salt:b64(salt),iter:PBKDF2_ITER,box:await seal(KEY,CFG)});
   await ricordaSalva(); PV=emptyPV(); await saveLocal(); await start();
-}
-async function doSetupCucina(){
-  const pw=$('#cpw').value, nome=$('#nome').value.trim().slice(0,40); if(!pw) return;
-  lmsg('Apro la chiave della Cucina…','good');
-  const v=await cucinaVault(); let cc;
-  try{ cc=await unseal(await deriveKey(pw,unb64(v.salt),v.iter),v.box); }catch(e){ return lmsg('Password della Cucina sbagliata.'); }
-  if(!cc||!cc.token) return lmsg('Nella Cucina non ho trovato la chiave: usa "Incolla la chiave a mano".');
-  CFG={token:cc.token,repo:REPO_OK.test(cc.repo||'')?cc.repo:DEF_REPO,nome:nome||cc.nome||''};
-  try{ const m=await verificaArchivio(); if(m){ CFG=null; return lmsg(m); } }catch(e){ CFG=null; return lmsg('Nessuna connessione: per il primo collegamento serve internet.'); }
-  lmsg('Cifro e salvo…','good'); await creaVault(pw);
 }
 async function doSetup(){
   const p1=$('#pw1').value, p2=$('#pw2').value, tok=$('#tok').value.trim(), repo=$('#repo').value.trim().replace(/^https?:\/\/github\.com\//,'').replace(/\/$/,''), nome=$('#nome').value.trim().slice(0,40);
@@ -88,6 +71,19 @@ async function doUnlock(){
   try{ const k=await deriveKey(pw,unb64(v.salt),v.iter); CFG=await unseal(k,v.box); KEY=k; }
   catch(e){ localStorage.setItem(PFX+'prev_fail',String(+(localStorage.getItem(PFX+'prev_fail')||0)+1)); localStorage.setItem(PFX+'prev_failt',String(now())); return lmsg('Password sbagliata.'); }
   localStorage.removeItem(PFX+'prev_fail'); await ricordaSalva(); await apriCache(); await start();
+}
+function pwDialog(){
+  dialogo('Cambia password dei Preventivi',`<label class="f">Password attuale<input class="i" type="password" id="pwo" autocomplete="current-password"></label><label class="f">Nuova password (almeno 10 caratteri)<input class="i" type="password" id="pwn1" autocomplete="new-password"></label><label class="f">Ripeti la nuova<input class="i" type="password" id="pwn2" autocomplete="new-password"></label><div id="pwmsg"></div><div class="row top"><button class="b p" data-act="pwsave">Cambia</button></div>`);
+}
+async function pwSave(){
+  const m=t=>$('#pwmsg').innerHTML=`<div class="err small">${esc(t)}</div>`;
+  const v=await kvGet('vault'); try{ await unseal(await deriveKey($('#pwo').value,unb64(v.salt),v.iter),v.box); }catch(e){ return m('Password attuale sbagliata.'); }
+  const p1=$('#pwn1').value; if(p1.length<10) return m('Almeno 10 caratteri.'); if(p1!==$('#pwn2').value) return m('Le due password non coincidono.');
+  const salt=crypto.getRandomValues(new Uint8Array(16)); KEY=await deriveKey(p1,salt,PBKDF2_ITER);
+  await kvSet('vault',{v:1,salt:b64(salt),iter:PBKDF2_ITER,box:await seal(KEY,CFG)}); await saveLocal();
+  const raw=await kvGet('cucina'); if(raw&&S) await kvDel('cucina'); // la copia del ricettario si riscarica con la nuova chiave
+  if(RICORDATO){ const r=await kvGet('ricorda'); await kvSet('ricorda',{key:KEY,scade:(r&&r.scade)||now()+RICORDA_GG*864e5}); }
+  $('#dlg').close(); toast('Password cambiata su questo computer'); loadCucina();
 }
 async function doReset(){
   if(!confirm('Cancello da questo computer la chiave e la copia locale. I preventivi online NON vengono toccati. Procedo?')) return;

@@ -14,7 +14,7 @@ document.addEventListener('change',e=>{ const t=e.target; if(!P) return;
   if(t.dataset.f==='presenti'||t.dataset.f==='tipo'||(t.dataset.l&&/\.rid$/.test(t.dataset.l))||(TAB==='riepilogo'&&(t.dataset.f||t.dataset.l))) render();
 });
 document.addEventListener('keydown',e=>{ if(e.key==='Enter'&&e.target.id==='q'){ const b=document.querySelector('#res [data-act=add]'); if(b){ e.preventDefault(); b.click(); } }
-  if(e.key==='Enter'&&$('#lock')&&!$('#lock').classList.contains('hidden')){ const b=$('#lockbox [data-act=unlock],#lockbox [data-act=setupcucina],#lockbox [data-act=setup]'); if(b){ e.preventDefault(); b.click(); } } });
+  if(e.key==='Enter'&&$('#lock')&&!$('#lock').classList.contains('hidden')){ const b=$('#lockbox [data-act=unlock],#lockbox [data-act=setup]'); if(b){ e.preventDefault(); b.click(); } } });
 
 document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-tab],[data-act]'); if(!b||b.disabled) return;
@@ -23,8 +23,9 @@ document.addEventListener('click',async e=>{
   switch(a){
     case 'unlock': return doUnlock();
     case 'setup': return doSetup();
-    case 'setupcucina': return doSetupCucina();
-    case 'manuale': e.preventDefault(); return showLock(true);
+    case 'pwchange': return pwDialog();
+    case 'pwsave': return pwSave();
+    case 'lock': return lockNow();
     case 'reset': e.preventDefault(); return doReset();
     case 'aggiorna': if('serviceWorker' in navigator){ const rg=await navigator.serviceWorker.getRegistration(); if(rg) await rg.update(); } location.reload(); return;
     case 'dlgclose': $('#dlg').close(); return;

@@ -17,7 +17,8 @@ V.elenco=()=>{ const a=lista().sort((x,y)=>(y.updatedAt||0)-(x.updatedAt||0));
   <span class="mut small">n. ${esc(p.numero)} · ${esc(TIPI[p.tipo][0])} · ${p.data?esc(dCorto(p.data)):'data da fissare'} · ${r.T} ospiti</span>
   <span class="tot">${eur(r.tot)}</span><span class="mut small">${eur(r.pp)} a persona · margine ${pct(r.mgp)}</span>
   <div class="row"><button class="b p" data-act="open" data-id="${esc(p.id)}">Apri</button><button class="b" data-act="dup" data-id="${esc(p.id)}">Duplica</button><button class="b sm d" data-act="delq" data-id="${esc(p.id)}">Elimina</button></div></div>`; }).join('')}</div>`
-  :`<div class="empty"><h3>Nessun preventivo ancora</h3><p class="mut">Crea il primo: i piatti si prendono dal ricettario della Cucina, con i prezzi al banco.</p><button class="b p" data-act="new">+ Nuovo preventivo</button></div>`}`; };
+  :`<div class="empty"><h3>Nessun preventivo ancora</h3><p class="mut">Crea il primo: i piatti si prendono dal ricettario della Cucina, con i prezzi al banco.</p><button class="b p" data-act="new">+ Nuovo preventivo</button></div>`}
+  <p class="row top small mut">Accesso dei Preventivi: <button class="b sm" data-act="pwchange">Cambia password</button><button class="b sm" data-act="lock">Blocca ora</button></p>`; };
 
 const inp=(f,lab,type='text',cls='')=>`<label class="f ${cls}">${lab}<input class="i" type="${type==='number'?'text':type}" ${type==='number'?'inputmode="decimal"':''} data-f="${f}" value="${esc(P[f])}"></label>`;
 const cell=(a,i,k,type='number',cls='s',lab=k)=>`<input class="i ${cls}" type="text" ${type==='number'?'inputmode="decimal"':''} data-l="${a}.${i}.${k}" value="${esc(P[a][i][k])}" aria-label="${esc(lab)}">`;

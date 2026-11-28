@@ -11,7 +11,7 @@ if(PROVA){
   document.querySelector('link[rel="manifest"]')?.remove();
   document.body.insertAdjacentHTML('afterbegin','<div id="provabar">VERSIONE DI PROVA — dati separati da quelli veri; GitHub si legge ma non si modifica.</div>');
 }
-const APP_VERSION='0.1.0';
+const APP_VERSION='0.1.1';
 const DEF_REPO='manfredinigio01-bit/magiostra-cucina-dati';
 const DATA_FILE='preventivi.json';   // scritto da questa app
 const CUC_FILE='ricettario.json';    // dell'app Cucina: solo lettura
@@ -53,17 +53,3 @@ function idb(){ return IDB.db||(IDB.db=new Promise((res,rej)=>{ const r=indexedD
 async function kvGet(k){ const db=await idb(); return new Promise((res,rej)=>{ const r=db.transaction('kv').objectStore('kv').get(k); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((res,rej)=>{ const t=db.transaction('kv','readwrite'); t.objectStore('kv').put(v,k); t.oncomplete=()=>res(); t.onerror=()=>rej(t.error); }); }
 async function kvDel(k){ const db=await idb(); return new Promise((res,rej)=>{ const t=db.transaction('kv','readwrite'); t.objectStore('kv').delete(k); t.oncomplete=()=>res(); t.onerror=()=>rej(t.error); }); }
-
-// Legge la cassaforte della Cucina installata su QUESTO computer (stesso sito), senza mai crearla né modificarla.
-// Serve solo al primo avvio per riusare la chiave GitHub della Cucina con la sua password.
-async function cucinaVault(){
-  try{
-    if(!indexedDB.databases) return null;
-    const nome=PFX+'cucina-magiostra';
-    if(!(await indexedDB.databases()).some(d=>d.name===nome)) return null; // non esiste: non aprirla (la creerebbe vuota)
-    const db=await new Promise((res,rej)=>{ const r=indexedDB.open(nome); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); r.onupgradeneeded=()=>{ r.transaction.abort(); }; });
-    if(!db.objectStoreNames.contains('kv')){ db.close(); return null; }
-    const v=await new Promise((res,rej)=>{ const r=db.transaction('kv').objectStore('kv').get('vault'); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); });
-    db.close(); return v&&v.box&&v.salt?v:null;
-  }catch(e){ return null; }
-}

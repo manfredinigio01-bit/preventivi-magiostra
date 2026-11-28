@@ -23,7 +23,8 @@ CSP: `script-src 'self'`, niente script inline né onclick, `connect-src` solo a
 
 ## Sicurezza
 - Password all'apertura; token + copie locali cifrati AES-GCM 256, chiave PBKDF2-SHA256 600.000 iterazioni (IndexedDB `preventivi-magiostra`). Blocco dopo 30 minuti, "Ricorda questo computer per 30 giorni" come nella Cucina.
-- Primo avvio: se sullo stesso computer c'è la Cucina (IndexedDB `cucina-magiostra`, stesso sito), si apre la sua cassaforte con la password della Cucina e si riusa la chiave. Si legge e basta: mai aprire quella banca dati se non esiste (`indexedDB.databases()`), altrimenti la si creerebbe vuota e la Cucina si romperebbe (c'è un test).
+- **App separata dalla Cucina anche nell'accesso** (decisione di Giovanni, 28/11/2026): password solo dei Preventivi, chiave incollata al primo avvio. Mai leggere o aprire la banca dati `cucina-magiostra` del browser (stesso sito): la 0.1.0 riusava la cassaforte della Cucina, tolto nella 0.1.1. C'è un test.
+- "Cambia password" e "Blocca ora" in fondo all'elenco dei preventivi.
 - Rifiuta archivi pubblici.
 
 ## Stampa e PDF
@@ -35,4 +36,5 @@ CSP: `script-src 'self'`, niente script inline né onclick, `connect-src` solo a
 - Solo dati INVENTATI in `tests/fixtures/` (ricettario di prova copiato dalla Cucina). Prove con i dati veri: script in `tests/locale/` (fuori da git).
 
 ## Versioni
+- 0.1.1 (28/11/2026): accesso separato dalla Cucina (niente più password della Cucina al primo avvio), Cambia password, Blocca ora.
 - 0.1.0 (28/11/2026): prima versione. Elenco preventivi, evento e tempi, menù dal ricettario della Cucina, bevande, personale, trasporto, attrezzatura, riepilogo con margine e avvisi, stampa per il cliente e scheda interna, testo da copiare.

@@ -108,21 +108,29 @@ test('uso completo: collego, creo un preventivo, salvo online solo preventivi.js
   assert.deepEqual(app.errori, []); await app.ctx.close();
 });
 
-test('primo avvio con la Cucina già installata: basta la password della Cucina', async () => {
-  const app = await apriApp(browser, server.url); const pg = app.pagina; const gh = await githubFinto(pg);
-  // cassaforte della Cucina come la crea l'app Cucina (stesso sito): banca dati "cucina-magiostra", chiave "vault"
-  await pg.evaluate(async () => { const salt = crypto.getRandomValues(new Uint8Array(16)); const k = await deriveKey('cucinasegreta1', salt, 1000);
-    const box = await seal(k, { token: 'github_pat_' + 'y'.repeat(30), repo: 'utente/archivio-prova', nome: 'Mac prova' });
-    await new Promise((res) => { const r = indexedDB.open('cucina-magiostra', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv');
-      r.onsuccess = () => { const t = r.result.transaction('kv', 'readwrite'); t.objectStore('kv').put({ v: 1, salt: b64(salt), iter: 1000, box }, 'vault'); t.oncomplete = () => { r.result.close(); res(); }; }; }); });
+test('Cucina già installata sullo stesso computer: i Preventivi restano separati', async () => {
+  const app = await apriApp(browser, server.url); const pg = app.pagina; await githubFinto(pg);
+  // banca dati della Cucina come la crea l'app Cucina (stesso sito)
+  await pg.evaluate(async () => { await new Promise((res) => { const r = indexedDB.open('cucina-magiostra', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv');
+    r.onsuccess = () => { const t = r.result.transaction('kv', 'readwrite'); t.objectStore('kv').put({ v: 1, salt: 'AAAA', iter: 1000, box: { iv: 'x', ct: 'y' } }, 'vault'); t.oncomplete = () => { r.result.close(); res(); }; }; }); });
   await pg.reload(); await pg.waitForTimeout(400);
-  assert.match(await pg.innerText('#lockbox'), /c'è già l'app Cucina/);
-  await pg.fill('#cpw', 'sbagliata'); await pg.click('[data-act=setupcucina]'); await pg.waitForTimeout(300);
+  const testo = await pg.innerText('#lockbox');
+  assert.match(testo, /solo per i Preventivi/); assert.doesNotMatch(testo, /password della Cucina/i);
+  // la banca dati della Cucina non viene toccata
+  const kv = await pg.evaluate(() => new Promise((res) => { const r = indexedDB.open('cucina-magiostra'); r.onsuccess = () => { const q = r.result.transaction('kv').objectStore('kv').get('vault'); q.onsuccess = () => { res(q.result.iter); r.result.close(); }; }; }));
+  assert.equal(kv, 1000);
+  assert.deepEqual(app.errori, []); await app.ctx.close();
+});
+
+test('cambio password dei Preventivi', async () => {
+  const app = await apriApp(browser, server.url); const pg = app.pagina; await githubFinto(pg);
+  await pg.fill('#pw1', 'passwordprova1'); await pg.fill('#pw2', 'passwordprova1'); await pg.fill('#tok', 'github_pat_' + 'x'.repeat(30));
+  await pg.click('[data-act=setup]'); await pg.waitForSelector('#hdr:not(.hidden)', { timeout: 20000 });
+  await pg.click('[data-act=pwchange]'); await pg.fill('#pwo', 'passwordprova1'); await pg.fill('#pwn1', 'nuovapassword2'); await pg.fill('#pwn2', 'nuovapassword2');
+  await pg.click('[data-act=pwsave]'); await pg.waitForTimeout(1500);
+  await pg.reload(); await pg.waitForTimeout(400); await pg.fill('#pw', 'passwordprova1'); await pg.click('[data-act=unlock]'); await pg.waitForTimeout(1200);
   assert.match(await pg.innerText('#lmsg'), /sbagliata/);
-  await pg.fill('#cpw', 'cucinasegreta1'); await pg.click('[data-act=setupcucina]'); await pg.waitForSelector('#hdr:not(.hidden)', { timeout: 20000 });
-  assert.equal(await pg.evaluate(() => CFG.repo), 'utente/archivio-prova');
-  // la cassaforte della Cucina non viene toccata
-  const v = await pg.evaluate(async () => (await cucinaVault()).iter); assert.equal(v, 1000);
+  await pg.fill('#pw', 'nuovapassword2'); await pg.click('[data-act=unlock]'); await pg.waitForSelector('#hdr:not(.hidden)', { timeout: 20000 });
   assert.deepEqual(app.errori, []); await app.ctx.close();
 });
 
