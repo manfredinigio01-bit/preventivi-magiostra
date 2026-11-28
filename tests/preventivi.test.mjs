@@ -64,6 +64,7 @@ test('calcolo del preventivo: conti fatti a mano', async () => {
   const app = await apriApp(browser, server.url);
   const r = await app.pagina.evaluate((d) => { S = sanitizeCuc(d); reindex(); PV = emptyPV();
     const p = nuovo(); p.ospiti = '10'; p.bambini = '0'; p.km = '20'; p.viaggi = '1'; p.eurkm = '0,5';
+    p.staff = [{ r: 'Cuoco', n: '1', hp: '4', he: '4', c: '18', p: '30' }, { r: 'Servizio', n: '1', hp: '0', he: '4', c: '18', p: '25' }];
     p.piatti = [{ n: 'Impasto base', c: 'Gastronomia', u: 'etto', p: '1,8', q: '100', rid: 'r-base', aid: '', cu: '' },
                 { n: 'Fuori archivio', c: 'Dolci', u: 'porz', p: '5,5', q: '1', rid: '', aid: '', cu: '' }];
     return calcPrev(p); }, dati);
@@ -71,7 +72,7 @@ test('calcolo del preventivo: conti fatti a mano', async () => {
   vicino(r.cibo.lordo, 73, 'cibo IVA inclusa'); vicino(r.cibo.p, 73 / 1.1, 'cibo netto');
   // costo: 1 kg di Impasto base al costo pieno + stima 30% sul netto del piatto senza ricetta
   vicino(r.cibo.c, CKG + (55 / 1.1) * 0.3, 'costo cibo');
-  // personale (predefinito): cuoco 4+4 h, servizio 4 h; costo 18 €/h, prezzo 30 e 25 €/h
+  // personale: cuoco 4 h extra + 4 h all'evento, servizio 4 h; costo 18 €/h, prezzo 30 e 25 €/h
   vicino(r.pers.p, 8 * 30 + 4 * 25, 'prezzo personale'); vicino(r.pers.c, 12 * 18, 'costo personale');
   vicino(r.tr, 20 * 2 * 0.5, 'trasporto 40 km × 0,50');
   const base = 73 / 1.1 + 340 + 20, imp = base * 1.05;
@@ -79,8 +80,8 @@ test('calcolo del preventivo: conti fatti a mano', async () => {
   vicino(r.mg, imp - (CKG + 15 + 216 + 20), 'margine');
   assert.equal(r.pi[0].fonte, 'cucina'); assert.equal(r.pi[1].fonte, 'stima');
   // solo consegna: le ore all'evento non contano
-  const r2 = await app.pagina.evaluate(() => { const p = nuovo(); p.presenti = 'no'; return calcPrev(p).pers.h; });
-  assert.equal(r2, 4);
+  const r2 = await app.pagina.evaluate(() => { const p = nuovo(); p.presenti = 'no'; p.staff = [{ r: 'Cuoco', n: '2', hp: '3', he: '4', c: '18', p: '30' }]; return calcPrev(p).pers.h; });
+  assert.equal(r2, 6);
   await app.ctx.close();
 });
 
@@ -95,9 +96,12 @@ test('uso completo: collego, creo un preventivo, salvo online solo preventivi.js
   await pg.click('[data-tab=menu]'); await pg.fill('#q', 'impasto'); await pg.click('#res [data-act=add] >> nth=0');
   assert.match(await pg.innerText('#main'), /costo Cucina/);
   await pg.waitForTimeout(2500);
-  assert.equal(gh.prev?.preventivi?.length, 1, 'preventivo non salvato online');
-  assert.equal(gh.prev.preventivi[0].cliente, 'Cliente di prova');
-  assert.ok(gh.scritture.every((u) => u.endsWith('/contents/preventivi.json')), 'scrittura non permessa: ' + gh.scritture);
+  if (await pg.evaluate(() => PROVA)) assert.deepEqual(gh.scritture, [], 'la versione di PROVA non deve scrivere su GitHub');
+  else {
+    assert.equal(gh.prev?.preventivi?.length, 1, 'preventivo non salvato online');
+    assert.equal(gh.prev.preventivi[0].cliente, 'Cliente di prova');
+    assert.ok(gh.scritture.every((u) => u.endsWith('/contents/preventivi.json')), 'scrittura non permessa: ' + gh.scritture);
+  }
   await pg.click('[data-tab=riepilogo]'); await pg.click('[data-act=print][data-t=cliente]'); await pg.waitForTimeout(200);
   const cli = await pg.innerText('#print');
   assert.match(cli, /Cliente di prova/); assert.match(cli, /Impasto base/); assert.match(cli, /Totale/);
@@ -139,6 +143,14 @@ test('identità dell\'app separata da Cucina ed Etichette (Edge non deve confond
   // "./" verrebbe letto come la radice del sito, la stessa identità della Cucina: le due app si sovrascrivono
   assert.equal(m.id, '/preventivi-magiostra/'); assert.equal(m.start_url, './'); assert.equal(m.scope, './');
   assert.match(m.name, /Preventivi/);
+});
+
+test('dalla 0.1.3: nessuna ora di preparazione predefinita (è già nel costo delle ricette)', async (t) => {
+  const app = await apriApp(browser, server.url);
+  const r = await app.pagina.evaluate(() => { PV = emptyPV(); return { v: APP_VERSION, hp: nuovo().staff.map((s) => s.hp) }; });
+  await app.ctx.close();
+  if (r.v.localeCompare('0.1.3', undefined, { numeric: true }) < 0) return t.skip('versione ' + r.v);
+  assert.deepEqual(r.hp, ['0', '0']);
 });
 
 test('versione coerente', async () => {

@@ -17,7 +17,7 @@ CSP: `script-src 'self'`, niente script inline né onclick, `connect-src` solo a
 
 ## Prezzi (decisioni di Giovanni, 28/11/2026)
 - Il cibo si fa pagare con i **prezzi classici al banco** (IVA inclusa, scorporata nel calcolo). IVA 10%.
-- Personale: ore preparazione + ore all'evento (queste solo se "ci siamo noi"); costo orario predefinito = `parametri.costoOrario` della Cucina.
+- Personale: **la preparazione dei piatti NON va contata** (dalla 0.1.3, decisione di Giovanni): è già nel food cost delle ricette e in negozio si producono solo quantità maggiori nelle ore normali. Il personale conta solo le "ore extra in negozio" (campo `hp`: carico, vassoi, allestimento; predefinito 0) e le ore all'evento (`he`, solo se "ci siamo noi"). Costo orario predefinito = `parametri.costoOrario` della Cucina. I piatti con costo stimato o incompleto non contengono il lavoro: lo dicono gli avvisi.
 - Trasporto = km × 2 × viaggi × €/km. Imprevisti % e sconto % sul totale; margine = imponibile − costi.
 - Al cliente: solo menù e totale, oppure anche le voci (imprevisti e sconto distribuiti sulle voci). Mai costi o margine nella stampa per il cliente (c'è un test).
 
@@ -42,6 +42,7 @@ CSP: `script-src 'self'`, niente script inline né onclick, `connect-src` solo a
 - Solo dati INVENTATI in `tests/fixtures/` (ricettario di prova copiato dalla Cucina). Prove con i dati veri: script in `tests/locale/` (fuori da git).
 
 ## Versioni
+- 0.1.3 (PROVA, 28/11/2026): niente ore di preparazione predefinite (Cuoco sul posto e Servizio con 0 h extra + 4 h all'evento), colonne "Ore extra in negozio" / "Ore all'evento", avvisi sul lavoro non contato nei piatti stimati o incompleti.
 - 0.1.2 (28/11/2026): id del manifest univoco (prima coincideva con la Cucina), service worker con `cache:'no-cache'` e "Aggiorna ora" che svuota la cache (la barra degli aggiornamenti non spariva).
 - 0.1.1 (28/11/2026): accesso separato dalla Cucina (niente più password della Cucina al primo avvio), Cambia password, Blocca ora.
 - 0.1.0 (28/11/2026): prima versione. Elenco preventivi, evento e tempi, menù dal ricettario della Cucina, bevande, personale, trasporto, attrezzatura, riepilogo con margine e avvisi, stampa per il cliente e scheda interna, testo da copiare.
