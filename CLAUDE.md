@@ -41,8 +41,11 @@ CSP: `script-src 'self'`, niente script inline né onclick, `connect-src` solo a
 - `npm test` (Node 22 + Playwright; in locale `CHROME_PATH=/percorso/chrome npm test`). Gira anche su GitHub a ogni push: X rossa = non pubblicare.
 - Solo dati INVENTATI in `tests/fixtures/` (ricettario di prova copiato dalla Cucina). Prove con i dati veri: script in `tests/locale/` (fuori da git).
 
+## Copie di sicurezza (regola di Giovanni)
+- Drive "La Magiostra/software /05-App-Preventivi": `1-IN-USO` (versione online) e `2-PRECEDENTE` (quella prima), come zip con la cartella dell'app. Dal collegamento a Drive si possono solo aggiungere file, non spostarli né cancellarli: alla prossima versione la vecchia `1-IN-USO` va spostata in `2-PRECEDENTE` dalla cartella collegata sul Mac (o lo fa Giovanni).
+
 ## Versioni
-- 0.1.3 (PROVA, 28/11/2026): niente ore di preparazione predefinite (Cuoco sul posto e Servizio con 0 h extra + 4 h all'evento), colonne "Ore extra in negozio" / "Ore all'evento", avvisi sul lavoro non contato nei piatti stimati o incompleti.
+- 0.1.3 (28/11/2026, approvata da Giovanni dopo la prova): niente ore di preparazione predefinite (Cuoco sul posto e Servizio con 0 h extra + 4 h all'evento), colonne "Ore extra in negozio" / "Ore all'evento", avvisi sul lavoro non contato nei piatti stimati o incompleti.
 - 0.1.2 (28/11/2026): id del manifest univoco (prima coincideva con la Cucina), service worker con `cache:'no-cache'` e "Aggiorna ora" che svuota la cache (la barra degli aggiornamenti non spariva).
 - 0.1.1 (28/11/2026): accesso separato dalla Cucina (niente più password della Cucina al primo avvio), Cambia password, Blocca ora.
 - 0.1.0 (28/11/2026): prima versione. Elenco preventivi, evento e tempi, menù dal ricettario della Cucina, bevande, personale, trasporto, attrezzatura, riepilogo con margine e avvisi, stampa per il cliente e scheda interna, testo da copiare.

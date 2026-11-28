@@ -44,7 +44,7 @@ document.addEventListener('click',async e=>{
     case 'bev': { const x=BEV[i]||['Bevanda',0,0,0]; P.bevande.push({n:x[0],q:String(Math.ceil(teste(P)*x[1])),c:String(x[2]),p:String(x[3])}); cambia(); render(); return; }
     case 'att': { const x=ATT[i]||['Materiale','nostra',0,0]; P.attr.push({n:x[0],f:x[1],q:String(x[1]==='usa e getta'?teste(P):1),c:String(x[2]),p:String(x[3]),porta:true}); cambia(); render(); return; }
     case 'qn': P.attr[i].q=String(teste(P)); cambia(); render(); return;
-    case 'addstaff': P.staff.push({r:'Aiuto',n:'1',hp:'2',he:'4',c:String(S?S.parametri.costoOrario:18),p:'25'}); cambia(); render(); return;
+    case 'addstaff': P.staff.push({r:'Aiuto',n:'1',hp:'0',he:'4',c:String(S?S.parametri.costoOrario:18),p:'25'}); cambia(); render(); return;
     case 'addstep': P.tempi.push({t:'Nuovo passaggio',d:'0',h:'0',ok:false}); cambia(); render(); return;
     case 'print': return b.dataset.t==='cliente'?stampaCliente():stampaInterno();
     case 'copycli': return copiaTesto();

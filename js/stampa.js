@@ -43,7 +43,7 @@ function stampaInterno(){
   <div class="cols"><div><h2>Da preparare in cucina</h2><table><tr><th>☐</th><th>Piatto</th><th class="n">Quantità</th></tr>${p.piatti.map((l,i)=>`<tr><td>☐</td><td>${esc(l.n)}</td><td class="n"><b>${prodTxt(l,r.pi[i])}</b></td></tr>`).join('')}</table>
   ${p.bevande.length?`<h2>Bevande da comprare</h2><table>${p.bevande.map(l=>`<tr><td>☐</td><td>${esc(l.n)}</td><td class="n">${esc(l.q)}</td></tr>`).join('')}</table>`:''}</div>
   <div><h2>Da caricare</h2><table>${p.attr.filter(a=>a.porta).map(a=>`<tr><td>☐</td><td>${esc(a.n)}</td><td class="n">${n0(a.q)?esc(a.q):''}</td><td>${esc(a.f)}</td></tr>`).join('')||'<tr><td>Niente segnato</td></tr>'}</table>
-  <h2>Persone</h2><table>${p.staff.map(s=>`<tr><td>${esc(s.n)} × ${esc(s.r)}</td><td class="n">${esc(s.hp)} h prep.${p.presenti==='si'?' + '+esc(s.he)+' h evento':''}</td></tr>`).join('')}</table></div></div>
+  <h2>Persone</h2><table>${p.staff.map(s=>`<tr><td>${esc(s.n)} × ${esc(s.r)}</td><td class="n">${esc(s.hp)} h extra${p.presenti==='si'?' + '+esc(s.he)+' h all\'evento':''}</td></tr>`).join('')}</table></div></div>
   <h2>Tempi</h2><table>${p.tempi.map(t=>`<tr><td>${t.ok?'☑':'☐'}</td><td>${esc(t.t)}</td><td>${esc(quando(t,p))}</td></tr>`).join('')}</table>
   <div class="nobr"><h2>Conti (riservato)</h2><table><tr><th>Voce</th><th class="n">Ci costa</th><th class="n">Al cliente</th></tr>
   ${[['Cibo',r.cibo],['Bevande',r.bev],['Personale ('+fmt(r.pers.h)+' h)',r.pers],['Attrezzatura',r.att],['Trasporto',{c:r.tr,p:r.tr}]].map(([t,x])=>`<tr><td>${t}</td><td class="n">${eur(x.c)}</td><td class="n">${eur(x.p)}</td></tr>`).join('')}

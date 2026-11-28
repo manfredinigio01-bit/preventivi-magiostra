@@ -13,7 +13,8 @@ function prossimoNumero(){ const y=new Date().getFullYear(); const n=lista().map
 function nuovo(){
   const Pm=S?S.parametri:{costoOrario:18,iva:.1}; const co=String(Pm.costoOrario||18);
   return sanitizeP({id:uid('pv-'),numero:prossimoNumero(),creato:now(),stato:'bozza',tipo:'cena',ora:'20:00',ospiti:'20',bambini:'0',presenti:'si',km:'0',viaggi:'1',eurkm:'0.5',
-    staff:[{r:'Cuoco',n:'1',hp:'4',he:'4',c:co,p:'30'},{r:'Servizio',n:'1',hp:'0',he:'4',c:co,p:'25'}],
+    // la preparazione dei piatti è già nel food cost delle ricette: qui solo il lavoro in più (evento, allestimento, carico)
+    staff:[{r:'Cuoco sul posto',n:'1',hp:'0',he:'4',c:co,p:'30'},{r:'Servizio',n:'1',hp:'0',he:'4',c:co,p:'25'}],
     fc:'30',impr:'5',sconto:'0',iva:String(Math.round((Pm.iva??.1)*100)),obiettivo:'30',dettaglio:'totale',condizioni:CONDIZIONI,
     tempi:TEMPI.map(([t,d,h])=>({t,d:String(d),h:String(h),ok:false}))});
 }
@@ -53,8 +54,8 @@ function avvisi(p,r){ const w=[];
   if(!p.data) w.push(['Manca la data dell\'evento.',0]);
   if(!p.piatti.length) w.push(['Il menù è vuoto.',0]);
   const np=p.piatti.filter(l=>!num(l.p)).length; if(np) w.push([np+(np===1?' piatto senza prezzo: vale':' piatti senza prezzo: valgono')+' 0 nel totale.',1]);
-  if(r.nStima) w.push([`${r.nStima} piatti con costo stimato al ${n0(p.fc)}% del prezzo: nella Cucina manca la ricetta o il suo costo. Il margine è meno sicuro.`,0]);
-  if(r.nParz) w.push([`${r.nParz} piatti con costo incompleto (nella Cucina mancano i tempi): il costo è più basso del vero.`,1]);
+  if(r.nStima) w.push([`${r.nStima} piatti con costo stimato al ${n0(p.fc)}% del prezzo: nella Cucina manca la ricetta o il suo costo, quindi il lavoro di cucina non è contato. Il margine è meno sicuro.`,0]);
+  if(r.nParz) w.push([`${r.nParz} piatti con costo incompleto: nella Cucina mancano i tempi, quindi il lavoro di cucina non è contato e il costo è più basso del vero.`,1]);
   if(r.imp>0&&r.mgp<n0(p.obiettivo)) w.push([`Margine ${pct(r.mgp)}: sotto il tuo obiettivo del ${n0(p.obiettivo)}%.`,1]);
   if(r.gOsp&&(r.gOsp<300||r.gOsp>900)) w.push([`Piatti a peso: ${r.gOsp} g a ospite (più ${r.pzOsp} pezzi o porzioni). Controlla che non sia troppo poco o troppo.`,0]);
   if(p.presenti!=='si'&&p.staff.some(s=>n0(s.he))) w.push(['Solo consegna: le ore "durante l\'evento" non vengono contate.',0]);
