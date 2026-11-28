@@ -2,7 +2,7 @@
   "name": "Preventivi La Magiostra",
   "short_name": "Preventivi",
   "description": "Preventivi per cene, eventi e catering di La Magiostra, con i piatti e i costi dell'app Cucina",
-  "id": "./",
+  "id": "/preventivi-magiostra/",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

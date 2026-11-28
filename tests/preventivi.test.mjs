@@ -134,6 +134,13 @@ test('cambio password dei Preventivi', async () => {
   assert.deepEqual(app.errori, []); await app.ctx.close();
 });
 
+test('identità dell\'app separata da Cucina ed Etichette (Edge non deve confonderle)', async () => {
+  const m = await leggiJSON('manifest.webmanifest');
+  // "./" verrebbe letto come la radice del sito, la stessa identità della Cucina: le due app si sovrascrivono
+  assert.equal(m.id, '/preventivi-magiostra/'); assert.equal(m.start_url, './'); assert.equal(m.scope, './');
+  assert.match(m.name, /Preventivi/);
+});
+
 test('versione coerente', async () => {
   const v = (await leggiJSON((PERCORSO.includes('prova') ? 'prova/' : '') + 'version.json')).version;
   const app = await apriApp(browser, server.url); assert.equal(await app.pagina.evaluate(() => APP_VERSION), v); await app.ctx.close();

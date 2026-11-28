@@ -27,6 +27,12 @@ CSP: `script-src 'self'`, niente script inline né onclick, `connect-src` solo a
 - "Cambia password" e "Blocca ora" in fondo all'elenco dei preventivi.
 - Rifiuta archivi pubblici.
 
+## Identità dell'app in Edge (IMPORTANTE)
+- Cucina, Etichette e Preventivi stanno sullo stesso sito (manfredinigio01-bit.github.io): Edge le distingue solo dall'`id` del manifest.
+- `"id": "./"` viene letto rispetto alla RADICE del sito, non alla cartella: è l'identità della Cucina (che ha `"id": "./"`). Nella 0.1.0/0.1.1 Preventivi aveva lo stesso id → installandola Edge ha sovrascritto l'app Cucina (icone e indirizzi scambiati sul Mac di Giovanni, 28/11/2026).
+- Preventivi usa `"id": "/preventivi-magiostra/"`: non cambiarlo mai (cambiarlo = un'altra app per Edge). C'è un test. Etichette non ha id (vale lo start_url `/etichette-magiostra/`).
+- Rimedio sul computer: edge://apps → disinstallare le app mescolate SENZA cancellare i dati di Edge, poi reinstallare Cucina e Preventivi ciascuna dal suo indirizzo.
+
 ## Stampa e PDF
 `stampaCliente()` (logo `icons/logo-scritta.png`, preso dall'app Etichette) e `stampaInterno()` (cucina, carico, persone, tempi, conti). Il PDF si fa con «Salva come PDF» nella finestra di stampa; durante la stampa il titolo della pagina diventa il nome proposto per il file.
 
@@ -36,5 +42,6 @@ CSP: `script-src 'self'`, niente script inline né onclick, `connect-src` solo a
 - Solo dati INVENTATI in `tests/fixtures/` (ricettario di prova copiato dalla Cucina). Prove con i dati veri: script in `tests/locale/` (fuori da git).
 
 ## Versioni
+- 0.1.2 (28/11/2026): id del manifest univoco (prima coincideva con la Cucina), service worker con `cache:'no-cache'` e "Aggiorna ora" che svuota la cache (la barra degli aggiornamenti non spariva).
 - 0.1.1 (28/11/2026): accesso separato dalla Cucina (niente più password della Cucina al primo avvio), Cambia password, Blocca ora.
 - 0.1.0 (28/11/2026): prima versione. Elenco preventivi, evento e tempi, menù dal ricettario della Cucina, bevande, personale, trasporto, attrezzatura, riepilogo con margine e avvisi, stampa per il cliente e scheda interna, testo da copiare.

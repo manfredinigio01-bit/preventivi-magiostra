@@ -27,7 +27,7 @@ document.addEventListener('click',async e=>{
     case 'pwsave': return pwSave();
     case 'lock': return lockNow();
     case 'reset': e.preventDefault(); return doReset();
-    case 'aggiorna': if('serviceWorker' in navigator){ const rg=await navigator.serviceWorker.getRegistration(); if(rg) await rg.update(); } location.reload(); return;
+    case 'aggiorna': b.disabled=true; b.textContent='Aggiorno…'; try{ if(window.caches) for(const k of await caches.keys()) if(k.startsWith(PFX?'prova-preventivi-':'preventivi-')) await caches.delete(k); if('serviceWorker' in navigator){ const rg=await navigator.serviceWorker.getRegistration(); if(rg) await rg.update(); } }catch(err){} location.reload(); return;
     case 'dlgclose': $('#dlg').close(); return;
     case 'new': { const p=nuovo(); PV.preventivi.push(p); apri(p,'evento'); commit(); return; }
     case 'open': return apri(getP(b.dataset.id),'evento');
@@ -60,7 +60,7 @@ async function checkUpdate(){
   }catch(e){}
 }
 $('#ver').textContent='v'+APP_VERSION;
-if('serviceWorker' in navigator&&location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')) navigator.serviceWorker.register('sw.js').catch(()=>{});
 checkUpdate(); setInterval(checkUpdate,5*60000);
 addEventListener('focus',checkUpdate); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) checkUpdate(); });
 showLock();
