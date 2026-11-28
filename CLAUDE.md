@@ -1,0 +1,38 @@
+# App Preventivi La Magiostra – note per le modifiche
+
+PWA (HTML/CSS/JS vanilla, nessuna dipendenza) per i preventivi di cene, eventi e catering. Utente: Giovanni (solo lui). Interfaccia in italiano.
+Pubblicata con GitHub Pages da `main`, root: https://manfredinigio01-bit.github.io/preventivi-magiostra/ — app separata da Cucina (`cucina-magiostra`) ed Etichette (`etichette-magiostra`): niente codice in comune a runtime (scelta di Giovanni).
+
+## Struttura (script classici, variabili globali: l'ORDINE in index.html conta)
+`base` (PROVA, costanti, utilità, cifratura, IndexedDB, lettura cassaforte Cucina) → `foodcost` (COPIA) → `github` → `dati` (stato, pulizia, unione, sincronizzazione, catalogo piatti) → `calcolo` (preventivo) → `blocco` (password, primo avvio) → `schermate` → `stampa` → `avvio` (eventi `data-act`/`data-tab`, aggiornamenti). File nuovi: anche nella lista `FILES` di `sw.js`.
+CSP: `script-src 'self'`, niente script inline né onclick, `connect-src` solo api.github.com. Tutto il testo nell'HTML passa da `esc()`.
+
+## Dati
+- Repo PRIVATO `manfredinigio01-bit/magiostra-cucina-dati` (lo stesso della Cucina, stessa chiave).
+  - `ricettario.json`: della Cucina, **solo lettura** (letto all'avvio e ogni 10 minuti, copia cifrata in locale per lavorare offline). Mai scriverlo da qui: il test lo verifica.
+  - `preventivi.json`: {version, updatedAt, preventivi:[…]}. Unione per `updatedAt` (`touch()`), eliminazioni `deleted:true`. `sanitizeP()` su tutto: ogni campo nuovo va aggiunto lì. I campi numerici restano stringhe (virgola), il calcolo usa `num()`/`n0()`.
+- Catalogo piatti (`buildCat`): ricette della Cucina tranne categorie "Basi…" e "Composte" + piatti dell'archivio (post social) non abbinati. Abbinamento ricetta↔archivio: `archivio.ricetta`, altrimenti nome uguale (parentesi tolte). Prezzo = `prezzoBanco` della ricetta, altrimenti `ultimoPrezzo` dell'archivio; €/kg diventa €/etto.
+- Costo di un piatto (`costoRicetta`): costo pieno della Cucina (`calc(r).ckg`) — all'etto ckg/10, al pezzo/porzione ckg×confezione/1000 + packaging. Se la ricetta ha stato ≠ OK (es. tempi mancanti) il costo è "incompleto" (più basso del vero). Senza ricetta o costo: stima = prezzo senza IVA × `fc`% (default 30). Nel preventivo si può scegliere a mano la ricetta da cui prendere il costo (`rid`).
+- `js/foodcost.js` è una COPIA identica di `orarioFissi`, `baseCost`, `calc` di `cucina-magiostra/js/foodcost.js` 1.5.6. Se la Cucina cambia il calcolo, ricopiarle e rilanciare i test (i valori attesi sono gli stessi dei test della Cucina).
+
+## Prezzi (decisioni di Giovanni, 28/11/2026)
+- Il cibo si fa pagare con i **prezzi classici al banco** (IVA inclusa, scorporata nel calcolo). IVA 10%.
+- Personale: ore preparazione + ore all'evento (queste solo se "ci siamo noi"); costo orario predefinito = `parametri.costoOrario` della Cucina.
+- Trasporto = km × 2 × viaggi × €/km. Imprevisti % e sconto % sul totale; margine = imponibile − costi.
+- Al cliente: solo menù e totale, oppure anche le voci (imprevisti e sconto distribuiti sulle voci). Mai costi o margine nella stampa per il cliente (c'è un test).
+
+## Sicurezza
+- Password all'apertura; token + copie locali cifrati AES-GCM 256, chiave PBKDF2-SHA256 600.000 iterazioni (IndexedDB `preventivi-magiostra`). Blocco dopo 30 minuti, "Ricorda questo computer per 30 giorni" come nella Cucina.
+- Primo avvio: se sullo stesso computer c'è la Cucina (IndexedDB `cucina-magiostra`, stesso sito), si apre la sua cassaforte con la password della Cucina e si riusa la chiave. Si legge e basta: mai aprire quella banca dati se non esiste (`indexedDB.databases()`), altrimenti la si creerebbe vuota e la Cucina si romperebbe (c'è un test).
+- Rifiuta archivi pubblici.
+
+## Stampa e PDF
+`stampaCliente()` (logo `icons/logo-scritta.png`, preso dall'app Etichette) e `stampaInterno()` (cucina, carico, persone, tempi, conti). Il PDF si fa con «Salva come PDF» nella finestra di stampa; durante la stampa il titolo della pagina diventa il nome proposto per il file.
+
+## Pubblicare
+- Dalla prima versione approvata: stesso metodo di Cucina ed Etichette, passando dalla PROVA (`node strumenti/versioni.mjs nuova-prova`, modifiche in `prova/`, `alza X.Y.Z "nota"`, `APP_DIR=prova npm test`, Giovanni prova, copia in Drive `software`, `promuovi`).
+- `npm test` (Node 22 + Playwright; in locale `CHROME_PATH=/percorso/chrome npm test`). Gira anche su GitHub a ogni push: X rossa = non pubblicare.
+- Solo dati INVENTATI in `tests/fixtures/` (ricettario di prova copiato dalla Cucina). Prove con i dati veri: script in `tests/locale/` (fuori da git).
+
+## Versioni
+- 0.1.0 (28/11/2026): prima versione. Elenco preventivi, evento e tempi, menù dal ricettario della Cucina, bevande, personale, trasporto, attrezzatura, riepilogo con margine e avvisi, stampa per il cliente e scheda interna, testo da copiare.

@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Preventivi La Magiostra</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.github.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'self'">
+<meta name="referrer" content="no-referrer">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2d4b6e">
+<link rel="icon" href="icons/favicon.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Preventivi">
+<link rel="stylesheet" href="stile.css">
+</head>
+<body>
+<div id="lock"><div class="box" id="lockbox"></div></div>
+<header class="app hidden" id="hdr">
+  <h1>Preventivi <small>· La Magiostra</small></h1>
+  <nav id="nav"></nav>
+  <span id="st"></span><span id="ver"></span>
+</header>
+<div id="app" class="wrap hidden">
+  <main id="main"></main>
+  <aside><div class="tk" id="tk"></div></aside>
+</div>
+<div class="mini" id="mini"></div>
+<dialog id="dlg"></dialog>
+<div id="toast"></div>
+<div id="print"></div>
+<!-- L'ORDINE conta: ogni file usa ciò che è definito nei precedenti. -->
+<script src="js/base.js"></script>
+<script src="js/foodcost.js"></script>
+<script src="js/github.js"></script>
+<script src="js/dati.js"></script>
+<script src="js/calcolo.js"></script>
+<script src="js/blocco.js"></script>
+<script src="js/schermate.js"></script>
+<script src="js/stampa.js"></script>
+<script src="js/avvio.js"></script>
+</body>
+</html>

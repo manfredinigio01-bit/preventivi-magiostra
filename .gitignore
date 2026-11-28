@@ -1,0 +1,3 @@
+tests/locale/
+node_modules/
+.DS_Store

@@ -1,0 +1,132 @@
+// Test automatici dell'app Preventivi. Si lanciano con:  npm test   (in locale: CHROME_PATH=/percorso/chrome npm test)
+// Usano SOLO il ricettario INVENTATO della Cucina (tests/fixtures): mai prezzi, ricette o clienti veri in questo repository pubblico.
+// GitHub è sempre SIMULATO.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { avviaServer, avviaBrowser, apriApp, leggiJSON, PERCORSO } from './aiuto.mjs';
+
+let server, browser, dati;
+const vicino = (a, b, msg) => assert.ok(a != null && Math.abs(a - b) < 1e-6, `${msg}: ${a} invece di ${b}`);
+const CKG = 38.4375 / 5.4; // costo pieno €/kg di "Impasto base", calcolato a mano nei test della Cucina
+
+before(async () => { server = await avviaServer(); browser = await avviaBrowser(); dati = await leggiJSON('tests/fixtures/ricettario-prova.json'); });
+after(async () => { await browser?.close(); await server?.chiudi(); });
+
+// GitHub finto: ricettario (sola lettura) + preventivi.json in memoria; registra ogni scrittura
+async function githubFinto(pagina) {
+  const st = { prev: null, n: 0, scritture: [] };
+  const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64');
+  await pagina.unroute('https://api.github.com/**');
+  await pagina.route('https://api.github.com/**', async (r) => {
+    const u = r.request().url(), m = r.request().method();
+    if (/\/repos\/[^/]+\/[^/]+$/.test(u)) return r.fulfill({ json: { private: true, permissions: { push: true } } });
+    if (m !== 'GET') st.scritture.push(u);
+    if (u.endsWith('/contents/ricettario.json')) return m === 'GET' ? r.fulfill({ json: { sha: 'r1', content: b64(dati) } }) : r.fulfill({ status: 403, json: {} });
+    if (u.endsWith('/contents/preventivi.json')) {
+      if (m === 'GET') return st.prev ? r.fulfill({ json: { sha: 's' + st.n, content: b64(st.prev) } }) : r.fulfill({ status: 404, json: {} });
+      st.prev = JSON.parse(Buffer.from(JSON.parse(r.request().postData()).content, 'base64').toString()); st.n++;
+      return r.fulfill({ json: { content: { sha: 's' + st.n } } });
+    }
+    return r.fulfill({ status: 404, json: {} });
+  });
+  return st;
+}
+
+test('primo avvio: chiede password e chiave, senza Cucina su questo computer', async () => {
+  const app = await apriApp(browser, server.url);
+  assert.match(await app.pagina.innerText('body'), /Primo avvio su questo computer/);
+  // non deve creare (vuota) la banca dati della Cucina: la romperebbe
+  const nomi = await app.pagina.evaluate(async () => (await indexedDB.databases()).map((d) => d.name));
+  assert.ok(!nomi.some((n) => /cucina-magiostra/.test(n)), 'banca dati Cucina creata per sbaglio: ' + nomi);
+  assert.deepEqual(app.errori, []); await app.ctx.close();
+});
+
+test('food cost copiato dalla Cucina: stessi valori dei conti a mano', async () => {
+  const app = await apriApp(browser, server.url);
+  const c = await app.pagina.evaluate((d) => { S = sanitizeCuc(d); reindex(); const c = calc(getR('r-base')); return { stato: c.stato, ckg: c.ckg, tot: c.tot }; }, dati);
+  assert.equal(c.stato, 'OK'); vicino(c.tot, 38.4375, 'costo lotto'); vicino(c.ckg, CKG, 'costo €/kg');
+  await app.ctx.close();
+});
+
+test('catalogo: ricette con prezzo al banco, basi escluse, costo all\'etto e al pezzo', async () => {
+  const app = await apriApp(browser, server.url);
+  const r = await app.pagina.evaluate((d) => { S = sanitizeCuc(d); reindex();
+    const b = CAT.find((x) => x.rid === 'r-base'), p = CAT.find((x) => x.rid === 'r-pezzo');
+    return { b, p, cb: costoRicetta('r-base', 'etto'), cp: costoRicetta('r-pezzo', 'pz'), cpz: calc(getR('r-pezzo')) }; }, dati);
+  assert.equal(r.b.u, 'etto'); vicino(r.b.p, 1.8, 'prezzo €/etto');
+  assert.equal(r.p.u, 'pz'); vicino(r.p.p, 3.5, 'prezzo €/pz');
+  vicino(r.cb.v, CKG / 10, 'costo di un etto');
+  vicino(r.cp.v, r.cpz.ckg * 0.3 + r.cpz.pcost, 'costo di un pezzo da 300 g + packaging');
+  await app.ctx.close();
+});
+
+test('calcolo del preventivo: conti fatti a mano', async () => {
+  const app = await apriApp(browser, server.url);
+  const r = await app.pagina.evaluate((d) => { S = sanitizeCuc(d); reindex(); PV = emptyPV();
+    const p = nuovo(); p.ospiti = '10'; p.bambini = '0'; p.km = '20'; p.viaggi = '1'; p.eurkm = '0,5';
+    p.piatti = [{ n: 'Impasto base', c: 'Gastronomia', u: 'etto', p: '1,8', q: '100', rid: 'r-base', aid: '', cu: '' },
+                { n: 'Fuori archivio', c: 'Dolci', u: 'porz', p: '5,5', q: '1', rid: '', aid: '', cu: '' }];
+    return calcPrev(p); }, dati);
+  // cibo: 10 ospiti × 100 g = 10 etti × 1,80 = 18 € + 10 porzioni × 5,50 = 55 € → 73 € IVA inclusa → 66,3636… € netti
+  vicino(r.cibo.lordo, 73, 'cibo IVA inclusa'); vicino(r.cibo.p, 73 / 1.1, 'cibo netto');
+  // costo: 1 kg di Impasto base al costo pieno + stima 30% sul netto del piatto senza ricetta
+  vicino(r.cibo.c, CKG + (55 / 1.1) * 0.3, 'costo cibo');
+  // personale (predefinito): cuoco 4+4 h, servizio 4 h; costo 18 €/h, prezzo 30 e 25 €/h
+  vicino(r.pers.p, 8 * 30 + 4 * 25, 'prezzo personale'); vicino(r.pers.c, 12 * 18, 'costo personale');
+  vicino(r.tr, 20 * 2 * 0.5, 'trasporto 40 km × 0,50');
+  const base = 73 / 1.1 + 340 + 20, imp = base * 1.05;
+  vicino(r.imp, imp, 'imponibile con 5% imprevisti'); vicino(r.tot, imp * 1.1, 'totale IVA 10%'); vicino(r.pp, imp * 1.1 / 10, 'a persona');
+  vicino(r.mg, imp - (CKG + 15 + 216 + 20), 'margine');
+  assert.equal(r.pi[0].fonte, 'cucina'); assert.equal(r.pi[1].fonte, 'stima');
+  // solo consegna: le ore all'evento non contano
+  const r2 = await app.pagina.evaluate(() => { const p = nuovo(); p.presenti = 'no'; return calcPrev(p).pers.h; });
+  assert.equal(r2, 4);
+  await app.ctx.close();
+});
+
+test('uso completo: collego, creo un preventivo, salvo online solo preventivi.json, stampo', async () => {
+  const app = await apriApp(browser, server.url); const pg = app.pagina; const gh = await githubFinto(pg);
+  await pg.addInitScript(() => { window.print = () => { window.__stampe = (window.__stampe || 0) + 1; }; });
+  await pg.reload(); await pg.waitForTimeout(300);
+  await pg.fill('#pw1', 'passwordprova1'); await pg.fill('#pw2', 'passwordprova1'); await pg.fill('#tok', 'github_pat_' + 'x'.repeat(30));
+  await pg.click('[data-act=setup]'); await pg.waitForSelector('#hdr:not(.hidden)', { timeout: 20000 }); await pg.waitForTimeout(500);
+  await pg.click('[data-act=new] >> nth=0');
+  await pg.fill('[data-f=cliente]', 'Cliente di prova'); await pg.fill('[data-f=ospiti]', '10'); await pg.fill('[data-f=data]', '2027-01-15');
+  await pg.click('[data-tab=menu]'); await pg.fill('#q', 'impasto'); await pg.click('#res [data-act=add] >> nth=0');
+  assert.match(await pg.innerText('#main'), /costo Cucina/);
+  await pg.waitForTimeout(2500);
+  assert.equal(gh.prev?.preventivi?.length, 1, 'preventivo non salvato online');
+  assert.equal(gh.prev.preventivi[0].cliente, 'Cliente di prova');
+  assert.ok(gh.scritture.every((u) => u.endsWith('/contents/preventivi.json')), 'scrittura non permessa: ' + gh.scritture);
+  await pg.click('[data-tab=riepilogo]'); await pg.click('[data-act=print][data-t=cliente]'); await pg.waitForTimeout(200);
+  const cli = await pg.innerText('#print');
+  assert.match(cli, /Cliente di prova/); assert.match(cli, /Impasto base/); assert.match(cli, /Totale/);
+  assert.doesNotMatch(cli, /Ci costa|Margine|margine|food cost/i, 'costi interni nel preventivo del cliente!');
+  await pg.click('[data-act=print][data-t=interno]'); await pg.waitForTimeout(200);
+  assert.match(await pg.innerText('#print'), /Da preparare in cucina[\s\S]*Impasto base[\s\S]*1 kg/);
+  assert.equal(await pg.evaluate(() => window.__stampe), 2);
+  assert.deepEqual(app.errori, []); await app.ctx.close();
+});
+
+test('primo avvio con la Cucina già installata: basta la password della Cucina', async () => {
+  const app = await apriApp(browser, server.url); const pg = app.pagina; const gh = await githubFinto(pg);
+  // cassaforte della Cucina come la crea l'app Cucina (stesso sito): banca dati "cucina-magiostra", chiave "vault"
+  await pg.evaluate(async () => { const salt = crypto.getRandomValues(new Uint8Array(16)); const k = await deriveKey('cucinasegreta1', salt, 1000);
+    const box = await seal(k, { token: 'github_pat_' + 'y'.repeat(30), repo: 'utente/archivio-prova', nome: 'Mac prova' });
+    await new Promise((res) => { const r = indexedDB.open('cucina-magiostra', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv');
+      r.onsuccess = () => { const t = r.result.transaction('kv', 'readwrite'); t.objectStore('kv').put({ v: 1, salt: b64(salt), iter: 1000, box }, 'vault'); t.oncomplete = () => { r.result.close(); res(); }; }; }); });
+  await pg.reload(); await pg.waitForTimeout(400);
+  assert.match(await pg.innerText('#lockbox'), /c'è già l'app Cucina/);
+  await pg.fill('#cpw', 'sbagliata'); await pg.click('[data-act=setupcucina]'); await pg.waitForTimeout(300);
+  assert.match(await pg.innerText('#lmsg'), /sbagliata/);
+  await pg.fill('#cpw', 'cucinasegreta1'); await pg.click('[data-act=setupcucina]'); await pg.waitForSelector('#hdr:not(.hidden)', { timeout: 20000 });
+  assert.equal(await pg.evaluate(() => CFG.repo), 'utente/archivio-prova');
+  // la cassaforte della Cucina non viene toccata
+  const v = await pg.evaluate(async () => (await cucinaVault()).iter); assert.equal(v, 1000);
+  assert.deepEqual(app.errori, []); await app.ctx.close();
+});
+
+test('versione coerente', async () => {
+  const v = (await leggiJSON((PERCORSO.includes('prova') ? 'prova/' : '') + 'version.json')).version;
+  const app = await apriApp(browser, server.url); assert.equal(await app.pagina.evaluate(() => APP_VERSION), v); await app.ctx.close();
+});
