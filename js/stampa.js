@@ -3,15 +3,14 @@
    Il PDF si fa dalla finestra di stampa del browser (stampante «Salva come PDF»):
    il titolo della pagina diventa il nome proposto per il file. */
 const DITTA='La Magiostra di Aquilino e C. snc · Via Grado 1, 26100 Cremona (CR) · tel. 0372 21415';
-const ORDINE_CAT=['Contorni, insalate e antipasti','Pizze e focacce','Torte salate, strudel e farinate','Panini e street food','Zuppe, vellutate e legumi','Primi e piatti di cereali','Gastronomia','Secondi','Dolci'];
 function stampaHTML(html,titolo){
   $('#print').innerHTML=html; const t=document.title; document.title=titolo.replace(/[\\/:*?"<>|]+/g,' ').trim();
   const fine=()=>{ document.title=t; removeEventListener('afterprint',fine); };
   addEventListener('afterprint',fine); setTimeout(()=>{ window.print(); },60);
 }
-function gruppiMenu(p){ const g=new Map(); for(const l of p.piatti){ const c=l.c||'Altro'; if(!g.has(c)) g.set(c,[]); g.get(c).push(l); }
-  return [...g.entries()].sort((a,b)=>{ const ia=ORDINE_CAT.indexOf(a[0]), ib=ORDINE_CAT.indexOf(b[0]); return (ia<0?99:ia)-(ib<0?99:ib); }); }
-const NOMI_CAT={'Contorni, insalate e antipasti':'Antipasti, insalate e contorni','Primi e piatti di cereali':'Primi e cereali','Torte salate, strudel e farinate':'Torte salate e farinate','Zuppe, vellutate e legumi':'Zuppe e vellutate','Gastronomia':'Dalla gastronomia'};
+// gruppi del menù decisi da Giovanni (campo g del piatto), nell'ordine in cui compaiono; nessun gruppo = un unico elenco
+function gruppiMenu(p){ const g=new Map(); for(const l of p.piatti){ const c=(l.g||'').trim(); if(!g.has(c)) g.set(c,[]); g.get(c).push(l); }
+  const out=[...g.entries()]; const i=out.findIndex(x=>x[0]===''); if(i>0) out.unshift(out.splice(i,1)[0]); return out; }
 
 function stampaCliente(){
   const p=P, r=calcPrev(p), oggi=new Date().toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'});
@@ -22,7 +21,7 @@ function stampaCliente(){
   <div class="ph"><img src="icons/logo-scritta.png" alt="La Magiostra"><div class="pr"><b>Preventivo n. ${esc(p.numero)}</b><br>Cremona, ${esc(oggi)}</div></div>
   <div class="pc"><div><span>Per</span><b>${esc(p.cliente||'—')}</b>${p.telefono?`<br>${esc(p.telefono)}`:''}${p.email?`<br>${esc(p.email)}`:''}</div>
   <div><span>Evento</span><b>${esc(ev)}</b><br>${esc(p.luogo||(modo(p)==='ritiro'?'':'luogo da definire'))}${p.luogo||modo(p)!=='ritiro'?'<br>':''}${r.T} ospiti${n0(p.bambini)?` (di cui ${esc(p.bambini)} bambini)`:''}</div></div>
-  <h2>Il menù</h2>${gruppiMenu(p).map(([c,ls])=>`<h3>${esc(NOMI_CAT[c]||c)}</h3><ul>${ls.map(l=>`<li>${esc(l.n)}</li>`).join('')}</ul>`).join('')||'<p>Da definire.</p>'}
+  <h2>Il menù</h2>${gruppiMenu(p).map(([c,ls])=>`${c?`<h3>${esc(c)}</h3>`:''}<ul class="${ls.length>=6?'due':''}">${ls.map(l=>`<li>${esc(l.n)}</li>`).join('')}</ul>`).join('')||'<p>Da definire.</p>'}
   ${p.bevande.length?`<h3>Bevande</h3><ul>${p.bevande.map(l=>`<li>${esc(l.n)}</li>`).join('')}</ul>`:''}
   <p class="nota">Cucina vegetariana e vegana preparata nel nostro laboratorio con materie prime biologiche e senza pesticidi, da produttori di fiducia.</p>
   <h2>Servizio</h2><p>${{si:'Allestimento, servizio con il nostro personale e riordino finale compresi.'+(p.oraConsegna?' Arrivo sul posto alle ore '+esc(p.oraConsegna)+'.':''),consegna:'Consegna sul luogo dell\'evento'+(p.oraConsegna?' alle ore '+esc(p.oraConsegna):'')+'; il servizio ai tavoli non è compreso.',ritiro:'Ritiro a cura del cliente presso la nostra bottega in Via Grado 1, Cremona'+(p.oraConsegna?', alle ore '+esc(p.oraConsegna):'')+'.'}[modo(p)]}${p.allergie?`<br>Esigenze alimentari indicate: ${esc(p.allergie)}.`:''}</p>
@@ -30,8 +29,8 @@ function stampaCliente(){
   <tr class="tt"><td>Imponibile</td><td class="n">${eur(r.imp)}</td></tr><tr><td>IVA ${esc(n0(p.iva))}%</td><td class="n">${eur(r.ivaE)}</td></tr>
   <tr class="big"><td>Totale</td><td class="n">${eur(r.tot)}</td></tr><tr><td>Pari a</td><td class="n">${eur(r.pp)} a persona</td></tr></table></div>
   ${p.condizioni?`<h2>Condizioni</h2><p class="cond">${esc(p.condizioni)}</p>`:''}
-  <div class="firma"><div>Per accettazione<br><span></span></div><div>Data<br><span></span></div></div>
-  <div class="pf">${esc(DITTA)}</div></div>`;
+  <div class="chiusura"><div class="firma"><div>Per accettazione<br><span></span></div><div>Data<br><span></span></div></div>
+  <div class="pf">${esc(DITTA)}</div></div></div>`;
   stampaHTML(h,`Preventivo ${p.numero} ${p.cliente||''}`);
 }
 
@@ -75,7 +74,7 @@ function stampaGestione(){
 }
 
 function testoCliente(){ const p=P, r=calcPrev(p);
-  return ['PREVENTIVO n. '+p.numero+' – La Magiostra','',`Cliente: ${p.cliente}`,`Evento: ${TIPI[p.tipo][0]}, ${p.data?dLungo(p.data):'data da definire'}${p.ora?' ore '+p.ora:''}`,`Luogo: ${p.luogo||'da definire'}`,`Ospiti: ${r.T}`,'','MENÙ',...gruppiMenu(p).flatMap(([c,ls])=>ls.map(l=>'• '+l.n)),
+  return ['PREVENTIVO n. '+p.numero+' – La Magiostra','',`Cliente: ${p.cliente}`,`Evento: ${TIPI[p.tipo][0]}, ${p.data?dLungo(p.data):'data da definire'}${p.ora?' ore '+p.ora:''}`,`Luogo: ${p.luogo||'da definire'}`,`Ospiti: ${r.T}`,'','MENÙ',...gruppiMenu(p).flatMap(([c,ls])=>[...(c?['','  '+c.toUpperCase()]:[]),...ls.map(l=>'• '+l.n)]),
     ...(p.bevande.length?['','BEVANDE',...p.bevande.map(l=>'• '+l.n)]:[]),'',modoTxt(p)+'.',
     ...(p.allergie?['Esigenze alimentari: '+p.allergie]:[]),'',`Imponibile: ${eur(r.imp)}`,`IVA ${n0(p.iva)}%: ${eur(r.ivaE)}`,`TOTALE: ${eur(r.tot)} (${eur(r.pp)} a persona)`,'',p.condizioni,'',DITTA].join('\n'); }
 async function copiaTesto(){ const t=testoCliente(); try{ await navigator.clipboard.writeText(t); toast('Copiato: incollalo in una mail o su WhatsApp'); }catch(e){ dialogo('Testo del preventivo',`<textarea class="i out" readonly>${esc(t)}</textarea><p class="mut small">Seleziona e copia (Cmd+C).</p>`); } }

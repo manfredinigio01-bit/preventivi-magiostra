@@ -224,6 +224,29 @@ test('dalla 0.2.0: impostazioni di base usate dai preventivi nuovi e salvate onl
   assert.deepEqual(app.errori, []); await app.ctx.close();
 });
 
+test('dalla 0.2.1: niente gruppi automatici nel menù, gruppi e ordine decisi a mano', async (t) => {
+  const app = await apriApp(browser, server.url); const pg = await entra(app);
+  const v = await pg.evaluate(() => APP_VERSION); if (v.localeCompare('0.2.1', undefined, { numeric: true }) < 0) { t.skip('versione ' + v); return app.ctx.close(); }
+  await pg.addInitScript(() => { window.print = () => {}; });
+  await pg.click('[data-act=new] >> nth=0'); await pg.fill('[data-f=cliente]', 'Prova gruppi'); await pg.click('[data-tab=menu]');
+  for (let k = 0; k < 3; k++) await pg.click(`#res [data-act=add] >> nth=${k}`);
+  const nomi = await pg.evaluate(() => P.piatti.map((x) => x.n));
+  // senza gruppi: un solo elenco, nessun titolo automatico
+  assert.deepEqual(await pg.evaluate(() => gruppiMenu(P).map((g) => [g[0], g[1].length])), [['', 3]]);
+  await pg.click('[data-tab=riepilogo]'); await pg.click('[data-act=print][data-t=cliente]'); await pg.waitForTimeout(150);
+  assert.equal(await pg.locator('#print h3').count(), 0, 'titoli automatici nel menù del cliente');
+  // sposto l'ultimo in cima e metto i gruppi a mano
+  await pg.click('[data-tab=menu]'); await pg.click('[data-act=su] >> nth=2'); await pg.click('[data-act=su] >> nth=1');
+  assert.deepEqual(await pg.evaluate(() => P.piatti.map((x) => x.n)), [nomi[2], nomi[0], nomi[1]]);
+  await pg.fill('[data-l="piatti.1.g"]', 'Dolce'); await pg.fill('[data-l="piatti.0.g"]', 'Aperitivo'); await pg.fill('[data-l="piatti.2.g"]', 'Aperitivo');
+  assert.deepEqual(await pg.evaluate(() => gruppiMenu(P).map((g) => [g[0], g[1].map((l) => l.n)])), [['Aperitivo', [nomi[2], nomi[1]]], ['Dolce', [nomi[0]]]]);
+  await pg.click('[data-tab=riepilogo]'); await pg.click('[data-act=print][data-t=cliente]'); await pg.waitForTimeout(150);
+  assert.deepEqual(await pg.locator('#print h3').allInnerTexts(), ['Aperitivo', 'Dolce']);
+  await pg.click('[data-tab=menu]'); await pg.click('[data-act=nogruppi]');
+  assert.deepEqual(await pg.evaluate(() => P.piatti.map((x) => x.g)), ['', '', '']);
+  assert.deepEqual(app.errori, []); await app.ctx.close();
+});
+
 test('versione coerente', async () => {
   const v = (await leggiJSON((PERCORSO.includes('prova') ? 'prova/' : '') + 'version.json')).version;
   const app = await apriApp(browser, server.url); assert.equal(await app.pagina.evaluate(() => APP_VERSION), v); await app.ctx.close();

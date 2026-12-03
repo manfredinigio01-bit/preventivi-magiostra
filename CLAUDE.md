@@ -21,6 +21,7 @@ CSP: `script-src 'self'`, niente script inline né onclick, `connect-src` solo a
 - Modalità (`presenti`): `si` servizio con nostro personale, `consegna` (consegniamo noi, senza servizio), `ritiro` (il cliente ritira in bottega: niente trasporto). Il vecchio valore `no` diventa `consegna`. `oraConsegna` = ora di arrivo / consegna / ritiro; i tempi si contano da lì quando non c'è servizio. Cambiando modalità, le tempistiche non toccate passano a quelle della nuova modalità (`TEMPI`).
 - Impostazioni di base (`PV.impostazioni`, salvate in `preventivi.json`, unione per `updatedAt`): costo personale €/h, prezzi €/h cuoco e servizio, €/km, IVA, imprevisti, food cost stimato, margine obiettivo, condizioni, elenco attrezzatura (costo/prezzo) e bevande (quante a persona, costo/prezzo). Valgono per i preventivi NUOVI e per i pulsanti "+" di bevande e attrezzatura. `sanitizeImp()`.
 - Trasporto = km × 2 × viaggi × €/km (0 con il ritiro). Imprevisti % e sconto % sul totale; margine = imponibile − costi.
+- Menù sul preventivo (decisione di Giovanni, 3/12/2026): **niente gruppi automatici** (le categorie della Cucina servono solo a filtrare la ricerca). Ogni piatto ha un campo `g` "Gruppo" scritto a mano; i piatti escono nell'ordine della lista (frecce ↑ ↓), i gruppi nell'ordine in cui compaiono, quelli senza gruppo in un unico elenco senza titolo. "Togli tutti i gruppi".
 - Al cliente: solo menù e totale, oppure anche le voci (imprevisti e sconto distribuiti sulle voci). Mai costi o margine nella stampa per il cliente (c'è un test).
 
 ## Sicurezza
@@ -52,6 +53,7 @@ Tre fogli (decisione di Giovanni, 3/12/2026): `stampaCliente()` (logo `icons/log
 - Ogni azione che aggiunge o toglie righe fa `commit(); render();`. Mai `outs()` prima di `render()`: aggiornava i totali di righe appena tolte, andava in errore e la ✕ sembrava non funzionare (bug della 0.1.x). `outs()` ora salta le righe che non esistono più.
 
 ## Versioni
+- 0.2.1 (3/12/2026, pubblicata direttamente su richiesta di Giovanni senza passare dalla prova): menù senza gruppi automatici; gruppo scritto a mano per ogni piatto, frecce per l'ordine, "Togli tutti i gruppi"; preventivo cliente più compatto (logo 18 mm, spazi ridotti, menù su due colonne da 6 piatti, firme sempre insieme al piè di pagina): l'aperitivo da 6 piatti passa da 2 pagine a 1. Il corpo del testo resta 10,5 pt.
 - 0.2.0 (3/12/2026, approvata da Giovanni dopo la prova): ritiro in bottega e ora di consegna/ritiro; la ✕ toglie davvero le righe (piatti, bevande, tempi…); scheda Impostazioni; foglio cucina senza prezzi e foglio conti per Giovanni e Chiara al posto della scheda interna.
 - 0.1.3 (28/11/2026, approvata da Giovanni dopo la prova): niente ore di preparazione predefinite (Cuoco sul posto e Servizio con 0 h extra + 4 h all'evento), colonne "Ore extra in negozio" / "Ore all'evento", avvisi sul lavoro non contato nei piatti stimati o incompleti.
 - 0.1.2 (28/11/2026): id del manifest univoco (prima coincideva con la Cucina), service worker con `cache:'no-cache'` e "Aggiorna ora" che svuota la cache (la barra degli aggiornamenti non spariva).

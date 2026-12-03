@@ -49,6 +49,8 @@ document.addEventListener('click',async e=>{
     case 'std': P.piatti.forEach(l=>l.q=stdQ(l,P)); commit(); render(); toast('Porzioni standard per '+TIPI[P.tipo][0]); return;
     case 'cf': CF=b.dataset.c; document.querySelectorAll('[data-act=cf]').forEach(c=>c.classList.toggle('on',c===b)); renderRes(); return;
     case 'del': P[b.dataset.arr].splice(i,1); commit(); render(); return;
+    case 'su': case 'giu': { const j=a==='su'?i-1:i+1; if(j<0||j>=P.piatti.length) return; [P.piatti[i],P.piatti[j]]=[P.piatti[j],P.piatti[i]]; commit(); render(); return; }
+    case 'nogruppi': P.piatti.forEach(l=>l.g=''); commit(); render(); toast('Tutti i piatti in un unico elenco'); return;
     case 'bev': { const x=IMP().bevande[i]||{n:'Bevanda',x:'0',c:'',p:''}; P.bevande.push({n:x.n,q:String(Math.ceil(teste(P)*n0(x.x))),c:x.c,p:x.p}); commit(); render(); return; }
     case 'att': { const x=IMP().attrezzatura[i]||{n:'Materiale',f:'nostra',c:'0',p:'0'}; P.attr.push({n:x.n,f:x.f,q:String(x.f==='usa e getta'?teste(P):1),c:x.c,p:x.p,porta:true}); commit(); render(); return; }
     case 'qn': P.attr[i].q=String(teste(P)); commit(); render(); return;

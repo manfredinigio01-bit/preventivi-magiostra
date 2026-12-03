@@ -39,7 +39,7 @@ function sanitizeP(p){
     stato:STATI.includes(p.stato)?p.stato:'bozza',cliente:str(p.cliente,120),telefono:str(p.telefono,40),email:str(p.email,120),
     tipo:TIPI[p.tipo]?p.tipo:'cena',data:/^\d{4}-\d{2}-\d{2}$/.test(p.data||'')?p.data:'',ora:/^\d{2}:\d{2}$/.test(p.ora||'')?p.ora:'',luogo:str(p.luogo,200),
     km:nstr(p.km),ospiti:nstr(p.ospiti),bambini:nstr(p.bambini),presenti:modo(p),oraConsegna:/^\d{2}:\d{2}$/.test(p.oraConsegna||'')?p.oraConsegna:'',allergie:str(p.allergie,1500),
-    piatti:arr(p.piatti,80).map(l=>({n:str(l.n,160),c:str(l.c,60),u:UNITA.includes(l.u)?l.u:'porz',p:nstr(l.p),q:nstr(l.q),rid:l.rid&&ID_OK.test(l.rid)?l.rid:'',aid:l.aid&&ID_OK.test(l.aid)?l.aid:'',cu:nstr(l.cu)})).filter(l=>l.n),
+    piatti:arr(p.piatti,80).map(l=>({n:str(l.n,160),c:str(l.c,60),g:str(l.g,60),u:UNITA.includes(l.u)?l.u:'porz',p:nstr(l.p),q:nstr(l.q),rid:l.rid&&ID_OK.test(l.rid)?l.rid:'',aid:l.aid&&ID_OK.test(l.aid)?l.aid:'',cu:nstr(l.cu)})).filter(l=>l.n),
     bevande:arr(p.bevande,40).map(l=>({n:str(l.n,120),q:nstr(l.q),c:nstr(l.c),p:nstr(l.p)})),
     staff:arr(p.staff,30).map(l=>({r:str(l.r,60),n:nstr(l.n),hp:nstr(l.hp),he:nstr(l.he),c:nstr(l.c),p:nstr(l.p)})),
     attr:arr(p.attr,80).map(l=>({n:str(l.n,120),f:FONTI.includes(l.f)?l.f:'nostra',q:nstr(l.q),c:nstr(l.c),p:nstr(l.p),porta:l.porta!==false})),
