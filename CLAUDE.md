@@ -44,13 +44,14 @@ Tre fogli (decisione di Giovanni, 3/12/2026): `stampaCliente()` (logo `icons/log
 - Solo dati INVENTATI in `tests/fixtures/` (ricettario di prova copiato dalla Cucina). Prove con i dati veri: script in `tests/locale/` (fuori da git).
 
 ## Copie di sicurezza (regola di Giovanni)
-- Drive "La Magiostra/software /05-App-Preventivi": `1-IN-USO` (versione online) e `2-PRECEDENTE` (quella prima), come zip con la cartella dell'app. Dal collegamento a Drive si possono solo aggiungere file, non spostarli né cancellarli: alla prossima versione la vecchia `1-IN-USO` va spostata in `2-PRECEDENTE` dalla cartella collegata sul Mac (o lo fa Giovanni).
+- Drive "La Magiostra/software /05-App-Preventivi": `1-IN-USO` (versione online), `2-PRECEDENTE` (quella prima), `storico` (le più vecchie), ognuna come zip con la cartella dell'app (`preventivi-X.Y.Z.zip`).
+- Prima di ogni `promuovi`: zip della nuova versione in `1-IN-USO`, lo zip che c'era passa in `2-PRECEDENTE`, quello di `2-PRECEDENTE` in `storico`. Gli zip li ha creati il collegamento a Drive, quindi può spostarli (`update_file` con `parentId`); le cartelle delle altre app invece no.
 
 ## Note per le modifiche
 - Ogni azione che aggiunge o toglie righe fa `commit(); render();`. Mai `outs()` prima di `render()`: aggiornava i totali di righe appena tolte, andava in errore e la ✕ sembrava non funzionare (bug della 0.1.x). `outs()` ora salta le righe che non esistono più.
 
 ## Versioni
-- 0.2.0 (PROVA, 3/12/2026): ritiro in bottega e ora di consegna/ritiro; la ✕ toglie davvero le righe (piatti, bevande, tempi…); scheda Impostazioni; foglio cucina senza prezzi e foglio conti per Giovanni e Chiara al posto della scheda interna.
+- 0.2.0 (3/12/2026, approvata da Giovanni dopo la prova): ritiro in bottega e ora di consegna/ritiro; la ✕ toglie davvero le righe (piatti, bevande, tempi…); scheda Impostazioni; foglio cucina senza prezzi e foglio conti per Giovanni e Chiara al posto della scheda interna.
 - 0.1.3 (28/11/2026, approvata da Giovanni dopo la prova): niente ore di preparazione predefinite (Cuoco sul posto e Servizio con 0 h extra + 4 h all'evento), colonne "Ore extra in negozio" / "Ore all'evento", avvisi sul lavoro non contato nei piatti stimati o incompleti.
 - 0.1.2 (28/11/2026): id del manifest univoco (prima coincideva con la Cucina), service worker con `cache:'no-cache'` e "Aggiorna ora" che svuota la cache (la barra degli aggiornamenti non spariva).
 - 0.1.1 (28/11/2026): accesso separato dalla Cucina (niente più password della Cucina al primo avvio), Cambia password, Blocca ora.

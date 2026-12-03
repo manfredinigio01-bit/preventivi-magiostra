@@ -5,11 +5,17 @@ function cambia(){ commit(); outs(); }
 
 document.addEventListener('input',e=>{ const t=e.target;
   if(t.id==='q'){ Q=t.value; renderRes(); return; }
-  if(!P) return; const v=t.type==='checkbox'?t.checked:t.value;
+  const v=t.type==='checkbox'?t.checked:t.value;
+  if(t.dataset.s){ PV.impostazioni[t.dataset.s]=v; commit(true); return; }
+  if(t.dataset.sl){ const [a,i,k]=t.dataset.sl.split('.'); PV.impostazioni[a][i][k]=v; commit(true); return; }
+  if(!P) return;
   if(t.dataset.f){ P[t.dataset.f]=v; cambia(); }
   else if(t.dataset.l){ const [a,i,k]=t.dataset.l.split('.'); P[a][i][k]=v; cambia(); }
 });
-document.addEventListener('change',e=>{ const t=e.target; if(!P) return;
+document.addEventListener('change',e=>{ const t=e.target;
+  if(t.dataset.f==='presenti'&&P){ // tempistiche: se non le hai toccate, prendono quelle della nuova modalità
+    const prima=Object.keys(TEMPI).find(m=>JSON.stringify(P.tempi)===JSON.stringify(tempiDi(m))); if(prima&&prima!==t.value){ P.tempi=tempiDi(t.value); commit(); } }
+  if(!P) return;
   // cambi che modificano le schermate: si ridisegnano quando il campo è stato lasciato
   if(t.dataset.f==='presenti'||t.dataset.f==='tipo'||(t.dataset.l&&/\.rid$/.test(t.dataset.l))||(TAB==='riepilogo'&&(t.dataset.f||t.dataset.l))) render();
 });
@@ -34,19 +40,21 @@ document.addEventListener('click',async e=>{
     case 'dup': { const s=getP(b.dataset.id); const p=sanitizeP(JSON.parse(JSON.stringify(s))); Object.assign(p,{id:uid('pv-'),numero:prossimoNumero(),creato:now(),stato:'bozza',cliente:(s.cliente||'')+' (copia)',updatedAt:0}); p.tempi.forEach(t=>t.ok=false); PV.preventivi.push(p); apri(p,'evento'); commit(); toast('Copia creata: cambia cliente e data'); return; }
     case 'delq': if(!b.dataset.sure){ b.dataset.sure='1'; b.textContent='Sicuro? Premi ancora'; return; } { const p=getP(b.dataset.id); p.deleted=true; P=p; commit(); P=null; render(); toast('Preventivo eliminato'); return; }
   }
+  if(a==='sadd'){ PV.impostazioni[b.dataset.arr].push(b.dataset.arr==='bevande'?{n:'Nuova bevanda',x:'0',c:'',p:''}:{n:'Nuova attrezzatura',f:'nostra',c:'0',p:'0'}); commit(true); render(); return; }
+  if(a==='sdel'){ PV.impostazioni[b.dataset.arr].splice(i,1); commit(true); render(); return; }
   if(!P) return;
   switch(a){
-    case 'add': { const it=CAT.find(d=>d.key===b.dataset.k); if(!it) return; P.piatti.push(lineaDa(it,P)); cambia(); render(); toast('Aggiunto: '+it.n); return; }
-    case 'custom': P.piatti.push({n:'Nuovo piatto',c:'Gastronomia',u:'porz',p:'',q:'1',rid:'',aid:'',cu:''}); cambia(); render(); return;
-    case 'std': P.piatti.forEach(l=>l.q=stdQ(l,P)); cambia(); render(); toast('Porzioni standard per '+TIPI[P.tipo][0]); return;
+    case 'add': { const it=CAT.find(d=>d.key===b.dataset.k); if(!it) return; P.piatti.push(lineaDa(it,P)); commit(); render(); toast('Aggiunto: '+it.n); return; }
+    case 'custom': P.piatti.push({n:'Nuovo piatto',c:'Gastronomia',u:'porz',p:'',q:'1',rid:'',aid:'',cu:''}); commit(); render(); return;
+    case 'std': P.piatti.forEach(l=>l.q=stdQ(l,P)); commit(); render(); toast('Porzioni standard per '+TIPI[P.tipo][0]); return;
     case 'cf': CF=b.dataset.c; document.querySelectorAll('[data-act=cf]').forEach(c=>c.classList.toggle('on',c===b)); renderRes(); return;
-    case 'del': P[b.dataset.arr].splice(i,1); cambia(); render(); return;
-    case 'bev': { const x=BEV[i]||['Bevanda',0,0,0]; P.bevande.push({n:x[0],q:String(Math.ceil(teste(P)*x[1])),c:String(x[2]),p:String(x[3])}); cambia(); render(); return; }
-    case 'att': { const x=ATT[i]||['Materiale','nostra',0,0]; P.attr.push({n:x[0],f:x[1],q:String(x[1]==='usa e getta'?teste(P):1),c:String(x[2]),p:String(x[3]),porta:true}); cambia(); render(); return; }
-    case 'qn': P.attr[i].q=String(teste(P)); cambia(); render(); return;
-    case 'addstaff': P.staff.push({r:'Aiuto',n:'1',hp:'0',he:'4',c:String(S?S.parametri.costoOrario:18),p:'25'}); cambia(); render(); return;
-    case 'addstep': P.tempi.push({t:'Nuovo passaggio',d:'0',h:'0',ok:false}); cambia(); render(); return;
-    case 'print': return b.dataset.t==='cliente'?stampaCliente():stampaInterno();
+    case 'del': P[b.dataset.arr].splice(i,1); commit(); render(); return;
+    case 'bev': { const x=IMP().bevande[i]||{n:'Bevanda',x:'0',c:'',p:''}; P.bevande.push({n:x.n,q:String(Math.ceil(teste(P)*n0(x.x))),c:x.c,p:x.p}); commit(); render(); return; }
+    case 'att': { const x=IMP().attrezzatura[i]||{n:'Materiale',f:'nostra',c:'0',p:'0'}; P.attr.push({n:x.n,f:x.f,q:String(x.f==='usa e getta'?teste(P):1),c:x.c,p:x.p,porta:true}); commit(); render(); return; }
+    case 'qn': P.attr[i].q=String(teste(P)); commit(); render(); return;
+    case 'addstaff': P.staff.push({r:'Aiuto',n:'1',hp:'0',he:'4',c:IMP().costoOrario,p:IMP().prezzoServizio}); commit(); render(); return;
+    case 'addstep': P.tempi.push({t:'Nuovo passaggio',d:'0',h:'0',ok:false}); commit(); render(); return;
+    case 'print': return b.dataset.t==='cliente'?stampaCliente():b.dataset.t==='cucina'?stampaCucina():stampaGestione();
     case 'copycli': return copiaTesto();
   }
 });

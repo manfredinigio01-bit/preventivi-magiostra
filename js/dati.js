@@ -18,16 +18,27 @@ const TIPI={cena:['Cena servita',1],buffet:['Buffet / aperitivo',.6],catering:['
 const STATI=['bozza','inviato','confermato','fatto','perso'];
 const UNITA=['etto','pz','porz'];
 const FONTI=['nostra','noleggio','usa e getta','del cliente'];
+const MODI={si:'Servizio con nostro personale sul posto',consegna:'Consegna nostra (senza servizio)',ritiro:'Ritiro in bottega dal cliente'};
+const modo=p=>p.presenti==='no'?'consegna':(MODI[p.presenti]?p.presenti:'si');
 // i campi numerici restano testo finché li scrivi (per non perdere la virgola), il calcolo li legge con num()
 const nstr=v=>v==null?'':str(v,20);
-function emptyPV(){ return {version:1,updatedAt:0,preventivi:[]}; }
+function emptyPV(){ return {version:1,updatedAt:0,preventivi:[],impostazioni:sanitizeImp(null)}; }
+function sanitizeImp(m){
+  m=m&&typeof m==='object'?m:{}; const d=IMP_DEF();
+  const o={updatedAt:nn(m.updatedAt,0)||0};
+  for(const k of ['costoOrario','prezzoCuoco','prezzoServizio','eurkm','iva','impr','fc','obiettivo']) o[k]=m[k]!=null&&String(m[k]).trim()!==''?nstr(m[k]):d[k];
+  o.condizioni=typeof m.condizioni==='string'?str(m.condizioni,3000):d.condizioni;
+  o.attrezzatura=(Array.isArray(m.attrezzatura)?m.attrezzatura:d.attrezzatura).slice(0,80).map(a=>({n:str(a.n,120),f:FONTI.includes(a.f)?a.f:'nostra',c:nstr(a.c),p:nstr(a.p)})).filter(a=>a.n);
+  o.bevande=(Array.isArray(m.bevande)?m.bevande:d.bevande).slice(0,40).map(b=>({n:str(b.n,120),x:nstr(b.x),c:nstr(b.c),p:nstr(b.p)})).filter(b=>b.n);
+  return o;
+}
 function sanitizeP(p){
   p=p&&typeof p==='object'?p:{};
   const arr=(a,n)=>(Array.isArray(a)?a:[]).slice(0,n);
   return {id:okid(p.id,'pv-'),numero:str(p.numero,20),creato:nn(p.creato,0)||now(),updatedAt:nn(p.updatedAt,0)||0,deleted:!!p.deleted,
     stato:STATI.includes(p.stato)?p.stato:'bozza',cliente:str(p.cliente,120),telefono:str(p.telefono,40),email:str(p.email,120),
     tipo:TIPI[p.tipo]?p.tipo:'cena',data:/^\d{4}-\d{2}-\d{2}$/.test(p.data||'')?p.data:'',ora:/^\d{2}:\d{2}$/.test(p.ora||'')?p.ora:'',luogo:str(p.luogo,200),
-    km:nstr(p.km),ospiti:nstr(p.ospiti),bambini:nstr(p.bambini),presenti:p.presenti==='no'?'no':'si',allergie:str(p.allergie,1500),
+    km:nstr(p.km),ospiti:nstr(p.ospiti),bambini:nstr(p.bambini),presenti:modo(p),oraConsegna:/^\d{2}:\d{2}$/.test(p.oraConsegna||'')?p.oraConsegna:'',allergie:str(p.allergie,1500),
     piatti:arr(p.piatti,80).map(l=>({n:str(l.n,160),c:str(l.c,60),u:UNITA.includes(l.u)?l.u:'porz',p:nstr(l.p),q:nstr(l.q),rid:l.rid&&ID_OK.test(l.rid)?l.rid:'',aid:l.aid&&ID_OK.test(l.aid)?l.aid:'',cu:nstr(l.cu)})).filter(l=>l.n),
     bevande:arr(p.bevande,40).map(l=>({n:str(l.n,120),q:nstr(l.q),c:nstr(l.c),p:nstr(l.p)})),
     staff:arr(p.staff,30).map(l=>({r:str(l.r,60),n:nstr(l.n),hp:nstr(l.hp),he:nstr(l.he),c:nstr(l.c),p:nstr(l.p)})),
@@ -36,12 +47,13 @@ function sanitizeP(p){
     viaggi:nstr(p.viaggi),eurkm:nstr(p.eurkm),fc:nstr(p.fc),impr:nstr(p.impr),sconto:nstr(p.sconto),iva:nstr(p.iva),obiettivo:nstr(p.obiettivo),
     dettaglio:p.dettaglio==='voci'?'voci':'totale',appunti:str(p.appunti,6000),condizioni:str(p.condizioni,3000)};
 }
-function sanitizePV(D){ const o=emptyPV(); if(!D||typeof D!=='object') return o; o.preventivi=(Array.isArray(D.preventivi)?D.preventivi:[]).slice(0,5000).map(sanitizeP); o.updatedAt=nn(D.updatedAt,0)||0; return o; }
+function sanitizePV(D){ const o=emptyPV(); if(!D||typeof D!=='object') return o; o.preventivi=(Array.isArray(D.preventivi)?D.preventivi:[]).slice(0,5000).map(sanitizeP); o.impostazioni=sanitizeImp(D.impostazioni); o.updatedAt=nn(D.updatedAt,0)||0; return o; }
 function mergePV(a,b){ // b = archivio online: a parità vince b
   const m=new Map(); for(const x of a.preventivi) m.set(x.id,x); for(const y of b.preventivi){ const x=m.get(y.id); if(!x||(y.updatedAt||0)>=(x.updatedAt||0)) m.set(y.id,y); }
-  return {version:1,updatedAt:Math.max(a.updatedAt||0,b.updatedAt||0),preventivi:[...m.values()]};
+  const ia=a.impostazioni||sanitizeImp(null), ib=b.impostazioni||sanitizeImp(null);
+  return {version:1,updatedAt:Math.max(a.updatedAt||0,b.updatedAt||0),preventivi:[...m.values()],impostazioni:(ib.updatedAt||0)>=(ia.updatedAt||0)?ib:ia};
 }
-const canon=d=>JSON.stringify(mergePV(d,emptyPV()).preventivi.sort((x,y)=>x.id<y.id?-1:1));
+const canon=d=>{ const m=mergePV(d,{version:1,updatedAt:0,preventivi:[],impostazioni:{updatedAt:-1}}); return JSON.stringify([m.preventivi.sort((x,y)=>x.id<y.id?-1:1),m.impostazioni]); };
 const touch=x=>{ x.updatedAt=Math.max(now(),(x.updatedAt||0)+1); };
 const lista=()=>PV.preventivi.filter(p=>!p.deleted);
 const getP=id=>PV.preventivi.find(p=>p.id===id);
@@ -104,7 +116,7 @@ const ricetteConCosto=()=>S?S.ricette.filter(r=>!/^(basi|composte)/i.test(r.cate
 async function saveLocal(){ if(KEY&&PV) await kvSet('cache',await seal(KEY,PV)); }
 async function saveCucLocal(raw){ if(KEY&&raw) await kvSet('cucina',await seal(KEY,{at:CUC_AT,data:raw})); }
 let saveT=null;
-function commit(){ if(P) touch(P); PV.updatedAt=now(); dirty=true; setStatus('Da salvare…'); clearTimeout(saveT); saveT=setTimeout(async()=>{ await saveLocal(); sync(); },700); }
+function commit(soloImp){ if(soloImp) touch(PV.impostazioni); else if(P) touch(P); PV.updatedAt=now(); dirty=true; setStatus('Da salvare…'); clearTimeout(saveT); saveT=setTimeout(async()=>{ await saveLocal(); sync(); },700); }
 async function sync(){
   if(!CFG||!KEY) return; if(syncing){ pending=true; return; } syncing=true;
   try{
