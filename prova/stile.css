@@ -37,6 +37,7 @@ select.ric{margin-top:4px;font-size:13px;min-height:34px;padding:4px 6px;max-wid
 .ck{width:20px;height:20px;accent-color:var(--t)}
 .b{border:1px solid var(--b);background:#fff;border-radius:8px;padding:8px 13px;cursor:pointer;white-space:nowrap;min-height:40px}
 .b:hover{border-color:var(--t)}.b.p{background:var(--t);border-color:var(--t);color:#fff}.b.d{color:var(--r)}
+.b.big{font-size:17px;padding:12px 20px;min-height:52px}
 .b.sm{padding:4px 9px;font-size:13px;min-height:32px}.b.x{color:var(--mut)}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
 .chip{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;background:var(--tl);color:var(--t2);border:1px solid transparent;white-space:nowrap}
@@ -81,41 +82,44 @@ dialog{border:1px solid var(--b);border-radius:12px;padding:0;width:min(640px,95
 .dh{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--b)}.dh h3{margin:0}
 .db{padding:16px}textarea.out{min-height:260px;font:13px/1.4 ui-monospace,monospace}
 @media(max-width:640px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--b)}.stack td{border:0;padding:3px 0}input.m{width:100%}}
+/* fogli di stampa: stessi stili per la stampa (#print) e per il PDF scaricato (#pdfbox) */
+.foglio .nobr{break-inside:avoid}
+.foglio{font:10.5pt/1.45 Georgia,"Times New Roman",serif;color:#000;background:#fff}
+.foglio table{border-collapse:collapse;width:100%;font-size:10pt}
+.foglio th,.foglio td{border-bottom:.3mm solid #bbb;padding:1.2mm 2mm;text-align:left;vertical-align:top}
+.foglio td.n,.foglio th.n{text-align:right;white-space:nowrap}
+.foglio h2{font:600 12.5pt Arial,sans-serif;margin:4mm 0 1.5mm;color:#2d4b6e;border-bottom:.4mm solid #2d4b6e;padding-bottom:1mm;break-after:avoid}
+.foglio h3{font:600 10.5pt Arial,sans-serif;margin:3mm 0 1mm;break-after:avoid}
+.foglio ul{margin:0 0 1mm;padding-left:6mm}.foglio li{margin:.4mm 0}
+.foglio .ph{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:.5mm solid #000;padding-bottom:2mm}
+.foglio .ph img{height:18mm}.foglio .pr{text-align:right;font:10pt Arial,sans-serif}.foglio .pr b{font-size:13pt}
+.foglio .pc{display:grid;grid-template-columns:1fr 1.4fr;gap:8mm;margin:3mm 0 1mm;font-size:10.5pt}
+.foglio .pc span{display:block;font:600 8.5pt Arial,sans-serif;text-transform:uppercase;letter-spacing:.06em;color:#555}
+.foglio .nota{font-style:italic;color:#444;font-size:9.5pt;margin-top:2mm}
+.foglio .pt{width:75%;margin-left:auto}.foglio .pt .tt td{font-weight:700}.foglio .pt .big td{font-size:13pt;font-weight:700;border-bottom:.6mm solid #000}
+.foglio .cond{white-space:pre-wrap;font-size:9.5pt}
+.foglio .firma{display:grid;grid-template-columns:2fr 1fr;gap:10mm;margin-top:6mm;font:9.5pt Arial,sans-serif}
+.foglio .firma span{display:block;border-bottom:.3mm solid #000;height:8mm}
+.foglio ul.due{columns:2;column-gap:8mm}.foglio ul.due li{break-inside:avoid}
+.foglio .chiusura{break-inside:avoid}
+.foglio .pf{margin-top:4mm;font:8.5pt Arial,sans-serif;color:#555;text-align:center;border-top:.3mm solid #bbb;padding-top:2mm}
+.foglio .int{font:10pt/1.4 Arial,sans-serif}
+.foglio .int h1{font-size:17pt;margin:2mm 0}
+.foglio .head{display:flex;justify-content:space-between;border-bottom:.6mm solid #000;padding-bottom:2mm;font-size:9pt}
+.foglio .alert{border:.6mm solid #b3261e;padding:2mm 3mm;font-weight:700}
+.foglio .cols{display:grid;grid-template-columns:1fr 1fr;gap:8mm}
+.foglio .ess{margin:2mm 0 3mm}.foglio .ess td{border:.3mm solid #999;padding:1.5mm 2.5mm;width:33%}
+.foglio .ess span,.foglio .all span,.foglio .tot3 span{display:block;font-size:7.5pt;text-transform:uppercase;letter-spacing:.05em;color:#555}
+.foglio .all{border:.6mm solid #999;padding:2mm 3mm;margin-bottom:2mm;font-size:11pt}.foglio .all.si{border-color:#b3261e;font-weight:700}
+.foglio .spunta td{padding:2mm}.foglio .spunta .box{width:9mm;font-size:13pt;text-align:center}.foglio .spunta .nota-c{width:40%;border-bottom:.3mm solid #999}
+.foglio .righe span{display:block;height:8mm;border-bottom:.3mm solid #999}
+.foglio .tot3{display:grid;grid-template-columns:repeat(3,1fr);gap:3mm;margin:3mm 0}.foglio .tot3 div{border:.4mm solid #2d4b6e;padding:2mm 3mm;font-size:9pt}.foglio .tot3 b{display:block;font-size:14pt}
+.foglio .small{font-size:9pt}
 #print{display:none}
+#pdfbox{position:fixed;left:-10000px;top:0;width:180mm;padding:0;z-index:-1}
 @media print{
   @page{size:A4;margin:13mm 15mm 12mm}
   html,body{background:#fff!important}
-  #print .nobr{break-inside:avoid}
   body>*:not(#print){display:none!important}
-  #print{display:block!important;font:10.5pt/1.45 Georgia,"Times New Roman",serif;color:#000}
-  #print table{border-collapse:collapse;width:100%;font-size:10pt}
-  #print th,#print td{border-bottom:.3mm solid #bbb;padding:1.2mm 2mm;text-align:left;vertical-align:top}
-  #print td.n,#print th.n{text-align:right;white-space:nowrap}
-  #print h2{font:600 12.5pt Arial,sans-serif;margin:4mm 0 1.5mm;color:#2d4b6e;border-bottom:.4mm solid #2d4b6e;padding-bottom:1mm;break-after:avoid}
-  #print h3{font:600 10.5pt Arial,sans-serif;margin:3mm 0 1mm;break-after:avoid}
-  #print ul{margin:0 0 1mm;padding-left:6mm}#print li{margin:.4mm 0}
-  #print .ph{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:.5mm solid #000;padding-bottom:2mm}
-  #print .ph img{height:18mm}#print .pr{text-align:right;font:10pt Arial,sans-serif}#print .pr b{font-size:13pt}
-  #print .pc{display:grid;grid-template-columns:1fr 1.4fr;gap:8mm;margin:3mm 0 1mm;font-size:10.5pt}
-  #print .pc span{display:block;font:600 8.5pt Arial,sans-serif;text-transform:uppercase;letter-spacing:.06em;color:#555}
-  #print .nota{font-style:italic;color:#444;font-size:9.5pt;margin-top:2mm}
-  #print .pt{width:75%;margin-left:auto}#print .pt .tt td{font-weight:700}#print .pt .big td{font-size:13pt;font-weight:700;border-bottom:.6mm solid #000}
-  #print .cond{white-space:pre-wrap;font-size:9.5pt}
-  #print .firma{display:grid;grid-template-columns:2fr 1fr;gap:10mm;margin-top:6mm;font:9.5pt Arial,sans-serif}
-  #print .firma span{display:block;border-bottom:.3mm solid #000;height:8mm}
-  #print ul.due{columns:2;column-gap:8mm}#print ul.due li{break-inside:avoid}
-  #print .chiusura{break-inside:avoid}
-  #print .pf{margin-top:4mm;font:8.5pt Arial,sans-serif;color:#555;text-align:center;border-top:.3mm solid #bbb;padding-top:2mm}
-  #print .int{font:10pt/1.4 Arial,sans-serif}
-  #print .int h1{font-size:17pt;margin:2mm 0}
-  #print .head{display:flex;justify-content:space-between;border-bottom:.6mm solid #000;padding-bottom:2mm;font-size:9pt}
-  #print .alert{border:.6mm solid #b3261e;padding:2mm 3mm;font-weight:700}
-  #print .cols{display:grid;grid-template-columns:1fr 1fr;gap:8mm}
-  #print .ess{margin:2mm 0 3mm}#print .ess td{border:.3mm solid #999;padding:1.5mm 2.5mm;width:33%}
-  #print .ess span,#print .all span,#print .tot3 span{display:block;font-size:7.5pt;text-transform:uppercase;letter-spacing:.05em;color:#555}
-  #print .all{border:.6mm solid #999;padding:2mm 3mm;margin-bottom:2mm;font-size:11pt}#print .all.si{border-color:#b3261e;font-weight:700}
-  #print .spunta td{padding:2mm}#print .spunta .box{width:9mm;font-size:13pt;text-align:center}#print .spunta .nota-c{width:40%;border-bottom:.3mm solid #999}
-  #print .righe span{display:block;height:8mm;border-bottom:.3mm solid #999}
-  #print .tot3{display:grid;grid-template-columns:repeat(3,1fr);gap:3mm;margin:3mm 0}#print .tot3 div{border:.4mm solid #2d4b6e;padding:2mm 3mm;font-size:9pt}#print .tot3 b{display:block;font-size:14pt}
-  #print .small{font-size:9pt}
+  #print{display:block!important}
 }

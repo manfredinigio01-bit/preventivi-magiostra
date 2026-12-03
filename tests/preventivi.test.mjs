@@ -32,6 +32,9 @@ async function githubFinto(pagina) {
   return st;
 }
 
+// dalla 0.2.2 il pulsante chiede "Stampa" o "Scarica PDF"
+async function stampa(pg, t) { await pg.click(`[data-act=print][data-t=${t}]`); const s = pg.locator(`[data-act=faistampa][data-t=${t}][data-m=stampa]`); if (await s.count()) await s.click(); await pg.waitForTimeout(200); }
+
 test('primo avvio: chiede password e chiave, senza Cucina su questo computer', async () => {
   const app = await apriApp(browser, server.url);
   assert.match(await app.pagina.innerText('body'), /Primo avvio su questo computer/);
@@ -102,20 +105,20 @@ test('uso completo: collego, creo un preventivo, salvo online solo preventivi.js
     assert.equal(gh.prev.preventivi[0].cliente, 'Cliente di prova');
     assert.ok(gh.scritture.every((u) => u.endsWith('/contents/preventivi.json')), 'scrittura non permessa: ' + gh.scritture);
   }
-  await pg.click('[data-tab=riepilogo]'); await pg.click('[data-act=print][data-t=cliente]'); await pg.waitForTimeout(200);
+  await pg.click('[data-tab=riepilogo]'); await stampa(pg, 'cliente');
   const cli = await pg.innerText('#print');
   assert.match(cli, /Cliente di prova/); assert.match(cli, /Impasto base/); assert.match(cli, /Totale/);
   assert.doesNotMatch(cli, /Ci costa|Margine|margine|food cost/i, 'costi interni nel preventivo del cliente!');
   if (await pg.locator('[data-act=print][data-t=cucina]').count()) { // dalla 0.2.0: foglio cucina + foglio conti
-    await pg.click('[data-act=print][data-t=cucina]'); await pg.waitForTimeout(200);
+    await stampa(pg, 'cucina');
     const cuc = await pg.innerText('#print');
     assert.match(cuc, /Preparazioni[\s\S]*Impasto base[\s\S]*1 kg/); assert.match(cuc, /Allergie/);
     assert.doesNotMatch(cuc, /€|costo|margine|prezzo/i, 'prezzi o costi nel foglio della cucina!');
-    await pg.click('[data-act=print][data-t=gestione]'); await pg.waitForTimeout(200);
+    await stampa(pg, 'gestione');
     assert.match(await pg.innerText('#print'), /Margine[\s\S]*Impasto base/);
     assert.equal(await pg.evaluate(() => window.__stampe), 3);
   } else {
-    await pg.click('[data-act=print][data-t=interno]'); await pg.waitForTimeout(200);
+    await stampa(pg, 'interno');
     assert.match(await pg.innerText('#print'), /Da preparare in cucina[\s\S]*Impasto base[\s\S]*1 kg/);
     assert.equal(await pg.evaluate(() => window.__stampe), 2);
   }
@@ -233,17 +236,34 @@ test('dalla 0.2.1: niente gruppi automatici nel menù, gruppi e ordine decisi a 
   const nomi = await pg.evaluate(() => P.piatti.map((x) => x.n));
   // senza gruppi: un solo elenco, nessun titolo automatico
   assert.deepEqual(await pg.evaluate(() => gruppiMenu(P).map((g) => [g[0], g[1].length])), [['', 3]]);
-  await pg.click('[data-tab=riepilogo]'); await pg.click('[data-act=print][data-t=cliente]'); await pg.waitForTimeout(150);
+  await pg.click('[data-tab=riepilogo]'); await stampa(pg, 'cliente');
   assert.equal(await pg.locator('#print h3').count(), 0, 'titoli automatici nel menù del cliente');
   // sposto l'ultimo in cima e metto i gruppi a mano
   await pg.click('[data-tab=menu]'); await pg.click('[data-act=su] >> nth=2'); await pg.click('[data-act=su] >> nth=1');
   assert.deepEqual(await pg.evaluate(() => P.piatti.map((x) => x.n)), [nomi[2], nomi[0], nomi[1]]);
   await pg.fill('[data-l="piatti.1.g"]', 'Dolce'); await pg.fill('[data-l="piatti.0.g"]', 'Aperitivo'); await pg.fill('[data-l="piatti.2.g"]', 'Aperitivo');
   assert.deepEqual(await pg.evaluate(() => gruppiMenu(P).map((g) => [g[0], g[1].map((l) => l.n)])), [['Aperitivo', [nomi[2], nomi[1]]], ['Dolce', [nomi[0]]]]);
-  await pg.click('[data-tab=riepilogo]'); await pg.click('[data-act=print][data-t=cliente]'); await pg.waitForTimeout(150);
+  await pg.click('[data-tab=riepilogo]'); await stampa(pg, 'cliente');
   assert.deepEqual(await pg.locator('#print h3').allInnerTexts(), ['Aperitivo', 'Dolce']);
   await pg.click('[data-tab=menu]'); await pg.click('[data-act=nogruppi]');
   assert.deepEqual(await pg.evaluate(() => P.piatti.map((x) => x.g)), ['', '', '']);
+  assert.deepEqual(app.errori, []); await app.ctx.close();
+});
+
+test('dalla 0.2.2: Scarica PDF crea il file direttamente, senza la finestra di stampa', async (t) => {
+  const app = await apriApp(browser, server.url); const pg = await entra(app);
+  const v = await pg.evaluate(() => APP_VERSION); if (v.localeCompare('0.2.2', undefined, { numeric: true }) < 0) { t.skip('versione ' + v); return app.ctx.close(); }
+  await pg.addInitScript(() => { window.print = () => { window.__stampe = (window.__stampe || 0) + 1; }; });
+  await pg.click('[data-act=new] >> nth=0'); await pg.fill('[data-f=cliente]', 'Cliente PDF'); await pg.click('[data-tab=menu]');
+  await pg.click('#res [data-act=add] >> nth=0'); await pg.click('[data-tab=riepilogo]');
+  for (const [tipo, nome] of [['cliente', 'Preventivo'], ['cucina', 'Cucina'], ['gestione', 'Conti']]) {
+    await pg.click(`[data-act=print][data-t=${tipo}]`);
+    const [dl] = await Promise.all([pg.waitForEvent('download', { timeout: 30000 }), pg.click(`[data-act=faistampa][data-t=${tipo}][data-m=pdf]`)]);
+    assert.match(dl.suggestedFilename(), new RegExp(`^${nome} \\d{4}-\\d{3} Cliente PDF\\.pdf$`));
+    const buf = await (await import('node:fs/promises')).readFile(await dl.path());
+    assert.equal(buf.subarray(0, 4).toString(), '%PDF'); assert.ok(buf.length > 20000, 'PDF troppo piccolo: ' + buf.length);
+  }
+  assert.equal(await pg.evaluate(() => window.__stampe || 0), 0, 'il PDF non deve aprire la finestra di stampa');
   assert.deepEqual(app.errori, []); await app.ctx.close();
 });
 

@@ -3,11 +3,54 @@
    Il PDF si fa dalla finestra di stampa del browser (stampante «Salva come PDF»):
    il titolo della pagina diventa il nome proposto per il file. */
 const DITTA='La Magiostra di Aquilino e C. snc · Via Grado 1, 26100 Cremona (CR) · tel. 0372 21415';
+let STAMPA_MODO='stampa'; // 'stampa' = finestra di stampa; 'pdf' = file PDF scaricato direttamente
 function stampaHTML(html,titolo){
-  $('#print').innerHTML=html; const t=document.title; document.title=titolo.replace(/[\\/:*?"<>|]+/g,' ').trim();
+  const nome=titolo.replace(/[\\/:*?"<>|]+/g,' ').replace(/\s+/g,' ').trim();
+  $('#print').innerHTML=html;
+  if(STAMPA_MODO==='pdf') return creaPDF(html,nome);
+  const t=document.title; document.title=nome;
   const fine=()=>{ document.title=t; removeEventListener('afterprint',fine); };
   addEventListener('afterprint',fine); setTimeout(()=>{ window.print(); },60);
 }
+// scelta dopo il pulsante: stampa o PDF
+const FOGLI={cliente:['Preventivo per il cliente',()=>stampaCliente()],cucina:['Foglio per la cucina',()=>stampaCucina()],gestione:['Foglio per noi (costi e margine)',()=>stampaGestione()]};
+function sceltaStampa(t){ dialogo(FOGLI[t][0],`<div class="row"><button class="b p big" data-act="faistampa" data-t="${t}" data-m="stampa">🖨 Stampa</button><button class="b p big" data-act="faistampa" data-t="${t}" data-m="pdf">⬇ Scarica PDF</button></div><p class="mut small">Il PDF lo crea l'app e lo trovi nella cartella Download.</p>`); }
+function faiStampa(t,m){ if($('#dlg').open) $('#dlg').close(); STAMPA_MODO=m; try{ FOGLI[t][1](); }finally{ STAMPA_MODO='stampa'; } }
+
+/* ===================== PDF SCARICATO (html2canvas + jsPDF, nella cartella lib/, licenza MIT) =====================
+   Disegna il foglio A4 come immagine nitida (scala 2), lo divide in pagine senza tagliare righe, tabelle o firme. */
+function caricaScript(src){ return new Promise((ok,ko)=>{ if(document.querySelector(`script[src="${src}"]`)) return ok(); const e=document.createElement('script'); e.src=src; e.onload=ok; e.onerror=()=>ko(new Error('libreria non caricata: '+src)); document.head.appendChild(e); }); }
+async function creaPDF(html,nome){
+  toast('Preparo il PDF…',8000);
+  try{
+    await caricaScript('lib/html2canvas.min.js'); await caricaScript('lib/jspdf.umd.min.js');
+    let box=$('#pdfbox'); if(!box){ box=document.createElement('div'); box.id='pdfbox'; box.className='foglio'; document.body.appendChild(box); }
+    box.innerHTML=html;
+    await Promise.all([...box.querySelectorAll('img')].map(im=>im.complete?0:new Promise(r=>{ im.onload=im.onerror=r; })));
+    if(document.fonts&&document.fonts.ready) await document.fonts.ready;
+    const SC=2, canvas=await window.html2canvas(box,{scale:SC,backgroundColor:'#ffffff',logging:false,useCORS:false});
+    const pxmm=box.getBoundingClientRect().width/180;                 // pixel CSS per millimetro
+    const pagH=Math.floor((297-13-12)*pxmm);                           // altezza utile di una pagina A4, in pixel CSS
+    const H=box.scrollHeight, top0=box.getBoundingClientRect().top;
+    // punti dove si può andare a pagina nuova: fine di righe, paragrafi, titoli dei riquadri; mai dentro riquadri "da tenere insieme"
+    const evita=[...box.querySelectorAll('.nobr,.chiusura,.ess,.tot3,.all,.firma')].map(e=>{ const r=e.getBoundingClientRect(); return [r.top-top0,r.bottom-top0]; });
+    const tagli=[...box.querySelectorAll('tr,li,p,.righe span,.ess,.all,.tot3,.chiusura,.nobr,ul,table,.pc,.ph,.head,h1')].map(e=>e.getBoundingClientRect().bottom-top0)
+      .filter(y=>!evita.some(([a,b])=>y>a+1&&y<b-1)).sort((a,b)=>a-b);
+    const pezzi=[]; let y=0;
+    while(y<H-1){ let fine=y+pagH; if(fine>=H) fine=H; else { const t=tagli.filter(v=>v>y+pagH*.4&&v<=fine); if(t.length) fine=t[t.length-1]; } pezzi.push([y,fine]); y=fine; }
+    const {jsPDF}=window.jspdf; const pdf=new jsPDF({unit:'mm',format:'a4',orientation:'portrait',compress:true});
+    pezzi.forEach(([a,b],i)=>{
+      const c=document.createElement('canvas'); c.width=canvas.width; c.height=Math.ceil((b-a)*SC);
+      const g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height); g.drawImage(canvas,0,-Math.floor(a*SC));
+      if(i) pdf.addPage(); pdf.addImage(c.toDataURL('image/jpeg',0.92),'JPEG',15,13,180,(b-a)/pxmm);
+    });
+    pdf.setProperties({title:nome,author:'La Magiostra'});
+    const url=URL.createObjectURL(pdf.output('blob')); const a=document.createElement('a'); a.href=url; a.download=nome+'.pdf'; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),60000); box.innerHTML='';
+    window.__pdf={nome:nome+'.pdf',pagine:pezzi.length}; toast(`PDF scaricato: ${nome}.pdf (${pezzi.length} ${pezzi.length===1?'pagina':'pagine'})`,4000);
+  }catch(e){ toast('PDF non riuscito: '+e.message+'. Usa Stampa → Salva come PDF.',6000); }
+}
+
 // gruppi del menù decisi da Giovanni (campo g del piatto), nell'ordine in cui compaiono; nessun gruppo = un unico elenco
 function gruppiMenu(p){ const g=new Map(); for(const l of p.piatti){ const c=(l.g||'').trim(); if(!g.has(c)) g.set(c,[]); g.get(c).push(l); }
   const out=[...g.entries()]; const i=out.findIndex(x=>x[0]===''); if(i>0) out.unshift(out.splice(i,1)[0]); return out; }
