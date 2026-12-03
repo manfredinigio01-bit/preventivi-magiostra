@@ -18,7 +18,9 @@ CSP: `script-src 'self'`, niente script inline né onclick, `connect-src` solo a
 ## Prezzi (decisioni di Giovanni, 28/11/2026)
 - Il cibo si fa pagare con i **prezzi classici al banco** (IVA inclusa, scorporata nel calcolo). IVA 10%.
 - Personale: **la preparazione dei piatti NON va contata** (dalla 0.1.3, decisione di Giovanni): è già nel food cost delle ricette e in negozio si producono solo quantità maggiori nelle ore normali. Il personale conta solo le "ore extra in negozio" (campo `hp`: carico, vassoi, allestimento; predefinito 0) e le ore all'evento (`he`, solo se "ci siamo noi"). Costo orario predefinito = `parametri.costoOrario` della Cucina. I piatti con costo stimato o incompleto non contengono il lavoro: lo dicono gli avvisi.
-- Trasporto = km × 2 × viaggi × €/km. Imprevisti % e sconto % sul totale; margine = imponibile − costi.
+- Modalità (`presenti`): `si` servizio con nostro personale, `consegna` (consegniamo noi, senza servizio), `ritiro` (il cliente ritira in bottega: niente trasporto). Il vecchio valore `no` diventa `consegna`. `oraConsegna` = ora di arrivo / consegna / ritiro; i tempi si contano da lì quando non c'è servizio. Cambiando modalità, le tempistiche non toccate passano a quelle della nuova modalità (`TEMPI`).
+- Impostazioni di base (`PV.impostazioni`, salvate in `preventivi.json`, unione per `updatedAt`): costo personale €/h, prezzi €/h cuoco e servizio, €/km, IVA, imprevisti, food cost stimato, margine obiettivo, condizioni, elenco attrezzatura (costo/prezzo) e bevande (quante a persona, costo/prezzo). Valgono per i preventivi NUOVI e per i pulsanti "+" di bevande e attrezzatura. `sanitizeImp()`.
+- Trasporto = km × 2 × viaggi × €/km (0 con il ritiro). Imprevisti % e sconto % sul totale; margine = imponibile − costi.
 - Al cliente: solo menù e totale, oppure anche le voci (imprevisti e sconto distribuiti sulle voci). Mai costi o margine nella stampa per il cliente (c'è un test).
 
 ## Sicurezza
@@ -34,7 +36,7 @@ CSP: `script-src 'self'`, niente script inline né onclick, `connect-src` solo a
 - Rimedio sul computer: edge://apps → disinstallare le app mescolate SENZA cancellare i dati di Edge, poi reinstallare Cucina e Preventivi ciascuna dal suo indirizzo.
 
 ## Stampa e PDF
-`stampaCliente()` (logo `icons/logo-scritta.png`, preso dall'app Etichette) e `stampaInterno()` (cucina, carico, persone, tempi, conti). Il PDF si fa con «Salva come PDF» nella finestra di stampa; durante la stampa il titolo della pagina diventa il nome proposto per il file.
+Tre fogli (decisione di Giovanni, 3/12/2026): `stampaCliente()` (logo `icons/logo-scritta.png`, preso dall'app Etichette); `stampaCucina()` SOLO preparazioni con quantità, caselle da spuntare, colonna note, dati essenziali (data, ora inizio, ora consegna/ritiro, modalità, luogo, ospiti), riquadro allergie, righe per appunti — mai prezzi, costi o margine (test: nessun "€"); `stampaGestione()` "per noi" (Giovanni e Chiara): piatti, dati principali, tutti i costi, prezzo al cliente, margine, avvisi, righe per appunti. Il PDF si fa con «Salva come PDF» nella finestra di stampa; durante la stampa il titolo della pagina diventa il nome proposto per il file.
 
 ## Pubblicare
 - Dalla prima versione approvata: stesso metodo di Cucina ed Etichette, passando dalla PROVA (`node strumenti/versioni.mjs nuova-prova`, modifiche in `prova/`, `alza X.Y.Z "nota"`, `APP_DIR=prova npm test`, Giovanni prova, copia in Drive `software`, `promuovi`).
@@ -44,7 +46,11 @@ CSP: `script-src 'self'`, niente script inline né onclick, `connect-src` solo a
 ## Copie di sicurezza (regola di Giovanni)
 - Drive "La Magiostra/software /05-App-Preventivi": `1-IN-USO` (versione online) e `2-PRECEDENTE` (quella prima), come zip con la cartella dell'app. Dal collegamento a Drive si possono solo aggiungere file, non spostarli né cancellarli: alla prossima versione la vecchia `1-IN-USO` va spostata in `2-PRECEDENTE` dalla cartella collegata sul Mac (o lo fa Giovanni).
 
+## Note per le modifiche
+- Ogni azione che aggiunge o toglie righe fa `commit(); render();`. Mai `outs()` prima di `render()`: aggiornava i totali di righe appena tolte, andava in errore e la ✕ sembrava non funzionare (bug della 0.1.x). `outs()` ora salta le righe che non esistono più.
+
 ## Versioni
+- 0.2.0 (PROVA, 3/12/2026): ritiro in bottega e ora di consegna/ritiro; la ✕ toglie davvero le righe (piatti, bevande, tempi…); scheda Impostazioni; foglio cucina senza prezzi e foglio conti per Giovanni e Chiara al posto della scheda interna.
 - 0.1.3 (28/11/2026, approvata da Giovanni dopo la prova): niente ore di preparazione predefinite (Cuoco sul posto e Servizio con 0 h extra + 4 h all'evento), colonne "Ore extra in negozio" / "Ore all'evento", avvisi sul lavoro non contato nei piatti stimati o incompleti.
 - 0.1.2 (28/11/2026): id del manifest univoco (prima coincideva con la Cucina), service worker con `cache:'no-cache'` e "Aggiorna ora" che svuota la cache (la barra degli aggiornamenti non spariva).
 - 0.1.1 (28/11/2026): accesso separato dalla Cucina (niente più password della Cucina al primo avvio), Cambia password, Blocca ora.

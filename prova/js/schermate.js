@@ -1,12 +1,12 @@
 'use strict';
 /* ===================== SCHERMATE ===================== */
-const TABS=[['elenco','Preventivi'],['evento','Evento e tempi'],['menu','Menù e bevande'],['servizio','Personale e attrezzatura'],['riepilogo','Riepilogo e prezzo']];
+const TABS=[['elenco','Preventivi'],['evento','Evento e tempi'],['menu','Menù e bevande'],['servizio','Personale e attrezzatura'],['riepilogo','Riepilogo e prezzo'],['impostazioni','Impostazioni']];
 const CATS=['tutte','Primi e piatti di cereali','Secondi','Contorni, insalate e antipasti','Zuppe, vellutate e legumi','Torte salate, strudel e farinate','Pizze e focacce','Panini e street food','Gastronomia','Dolci'];
 
 function render(){
   if(!PV) return;
-  if(TAB!=='elenco'&&!P) TAB='elenco';
-  $('#nav').innerHTML=TABS.map(([k,t])=>`<button class="${TAB===k?'on':''}" data-tab="${k}" ${k!=='elenco'&&!P?'disabled':''}>${t}</button>`).join('');
+  if(TAB!=='elenco'&&TAB!=='impostazioni'&&!P) TAB='elenco';
+  $('#nav').innerHTML=TABS.map(([k,t])=>`<button class="${TAB===k?'on':''}" data-tab="${k}" ${k!=='elenco'&&k!=='impostazioni'&&!P?'disabled':''}>${t}</button>`).join('');
   const y=scrollY; $('#main').innerHTML=V[TAB](); if(TAB==='menu') renderRes(); outs(); ticket(); scrollTo(0,y);
 }
 const V={};
@@ -27,12 +27,13 @@ const delB=(a,i)=>`<button class="b sm x" data-act="del" data-arr="${a}" data-i=
 V.evento=()=>`<div class="card"><h2>Dati dell'evento <span class="mut small">· preventivo n. ${esc(P.numero)}</span></h2><div class="grid">
   ${inp('cliente','Cliente')}${inp('telefono','Telefono','tel')}${inp('email','Email','email')}
   <label class="f">Tipo di evento<select class="i" data-f="tipo">${Object.entries(TIPI).map(([k,v])=>`<option value="${k}" ${P.tipo===k?'selected':''}>${v[0]}</option>`).join('')}</select></label>
-  ${inp('data','Data','date')}${inp('ora','Ora di inizio','time')}${inp('luogo','Luogo / indirizzo','text','w2')}
-  ${inp('ospiti','Ospiti adulti','number')}${inp('bambini','Bambini (mezza porzione)','number')}${inp('km','Distanza in km (sola andata)','number')}
-  <label class="f">Ci siamo noi?<select class="i" data-f="presenti"><option value="si" ${P.presenti==='si'?'selected':''}>Sì, con nostro personale sul posto</option><option value="no" ${P.presenti!=='si'?'selected':''}>No, solo consegna</option></select></label>
+  <label class="f w2">Come avviene<select class="i" data-f="presenti">${Object.entries(MODI).map(([k,v])=>`<option value="${k}" ${modo(P)===k?'selected':''}>${v}</option>`).join('')}</select></label>
+  ${inp('data','Data','date')}${inp('ora','Ora di inizio del catering','time')}${inp('oraConsegna',ORA_LAB[modo(P)],'time')}
+  ${inp('luogo',modo(P)==='ritiro'?'Luogo dell\'evento (facoltativo)':'Luogo / indirizzo','text','w2')}
+  ${inp('ospiti','Ospiti adulti','number')}${inp('bambini','Bambini (mezza porzione)','number')}${modo(P)==='ritiro'?'':inp('km','Distanza in km (sola andata)','number')}
   <label class="f">Stato<select class="i" data-f="stato">${STATI.map(s=>`<option ${P.stato===s?'selected':''}>${s}</option>`).join('')}</select></label>
   <label class="f w2">Allergie, intolleranze e richieste speciali<textarea class="i" data-f="allergie" placeholder="es. 2 celiaci, 1 allergia alla frutta a guscio, tavolo bambini">${esc(P.allergie)}</textarea></label></div></div>
-  <div class="card"><h2>Tempistiche</h2><p class="mut small">Giorni e ore rispetto a data e ora dell'evento (−1 = il giorno prima).</p>
+  <div class="card"><h2>Tempistiche</h2><p class="mut small">Giorni e ore rispetto a ${modo(P)==='si'?'data e ora di inizio':modo(P)==='ritiro'?'data e ora del ritiro':'data e ora della consegna'} (−1 = il giorno prima). La ✕ toglie il passaggio.</p>
   <table class="stack"><thead><tr><th>Fatto</th><th>Passaggio</th><th>Giorni</th><th>Ore</th><th>Quando</th><th></th></tr></thead><tbody>
   ${P.tempi.map((t,i)=>`<tr><td><input type="checkbox" class="ck" data-l="tempi.${i}.ok" ${t.ok?'checked':''} aria-label="Fatto"></td><td>${cell('tempi',i,'t','text','m','Passaggio')}</td><td>${cell('tempi',i,'d','number','s','Giorni')}</td><td>${cell('tempi',i,'h','number','s','Ore')}</td><td class="n" data-o="tq.${i}"></td><td>${delB('tempi',i)}</td></tr>`).join('')}
   </tbody></table><div class="row top"><button class="b" data-act="addstep">+ Passaggio</button></div></div>`;
@@ -54,10 +55,10 @@ V.menu=()=>{ const r=calcPrev(P); return `<div class="card"><h2>Scegli i piatti<
   <td>${cell('piatti',i,'q','number','s','Quantità')} <span class="mut small">${UL[l.u]}</span></td><td>${cell('piatti',i,'p','number','s','Prezzo')} <span class="mut small">${UP[l.u]}</span></td>
   <td class="n" data-o="pd.${i}"></td><td class="n" data-o="pi.${i}"></td><td>${delB('piatti',i)}</td></tr>`).join('')}
   </tbody></table><p class="mut small" data-o="gosp"></p>`:`<p class="mut">Ancora nessun piatto: cercalo qui sopra e premi +.</p>`}</div>
-  <div class="card"><h2>Bevande</h2><div class="chips">${BEV.map((b,i)=>`<button class="chip" data-act="bev" data-i="${i}">+ ${esc(b[0])}</button>`).join('')}<button class="chip" data-act="bev" data-i="-1">+ Altra</button></div>
+  <div class="card"><h2>Bevande</h2><div class="chips">${IMP().bevande.map((b,i)=>`<button class="chip" data-act="bev" data-i="${i}">+ ${esc(b.n)}</button>`).join('')}<button class="chip" data-act="bev" data-i="-1">+ Altra</button></div>
   ${P.bevande.length?`<table class="stack"><thead><tr><th>Bevanda</th><th>Quantità</th><th>Costo cad.</th><th>Prezzo cad.</th><th class="n">Importo</th><th></th></tr></thead><tbody>
   ${P.bevande.map((l,i)=>`<tr><td>${cell('bevande',i,'n','text','m','Bevanda')}</td><td>${cell('bevande',i,'q','number','s','Quantità')}</td><td>${cell('bevande',i,'c','number','s','Costo')}</td><td>${cell('bevande',i,'p','number','s','Prezzo')}</td><td class="n" data-o="bv.${i}"></td><td>${delB('bevande',i)}</td></tr>`).join('')}
-  </tbody></table><p class="mut small">Quantità proposte in base agli ospiti, prezzi IVA esclusa: correggili con i tuoi.</p>`:''}</div>`; };
+  </tbody></table><p class="mut small">Quantità proposte in base agli ospiti; costi e prezzi (IVA esclusa) dalle Impostazioni.</p>`:''}</div>`; };
 
 function renderRes(){ const el=$('#res'); if(!el) return; const s=norm(Q);
   if(!S){ el.innerHTML='<div class="mut">Ricettario della Cucina non ancora letto: controlla la connessione.</div>'; return; }
@@ -65,13 +66,13 @@ function renderRes(){ const el=$('#res'); if(!el) return; const s=norm(Q);
   el.innerHTML=list.length?list.map(d=>{ const c=costoRicetta(d.rid,d.u); return `<div><span><b>${esc(d.n)}</b><br><span class="chip">${esc(d.cat)}</span>${c&&c.v!=null?' <span class="chip ok">costo Cucina</span>':''}${d.volte?` <span class="mut small">fatto ${d.volte} volte</span>`:''}</span><span class="row nw"><span class="mut small">${d.p!=null?eur(d.p)+' '+UP[d.u]:'prezzo da fare'}</span><button class="b sm" data-act="add" data-k="${esc(d.key)}" aria-label="Aggiungi ${esc(d.n)}">+</button></span></div>`; }).join('')
   :'<div class="mut">Nessun piatto trovato. Usa "Piatto fuori archivio".</div>'; }
 
-V.servizio=()=>`<div class="card"><h2>Personale</h2><p class="mut small"><b>La preparazione dei piatti è già nel costo delle ricette</b> (food cost della Cucina): qui metti solo il lavoro in più, cioè le ore all'evento e quelle extra in negozio (carico, vassoi, allestimento). Costo = quanto ti costa un'ora (nella Cucina: ${eur(S?S.parametri.costoOrario:18)}/h), prezzo = quanto la fai pagare. ${P.presenti==='si'?'':'<b>Solo consegna: conto solo le ore extra in negozio.</b>'}</p>
+V.servizio=()=>`<div class="card"><h2>Personale</h2><p class="mut small"><b>La preparazione dei piatti è già nel costo delle ricette</b> (food cost della Cucina): qui metti solo il lavoro in più, cioè le ore all'evento e quelle extra in negozio (carico, vassoi, allestimento). Costo = quanto ti costa un'ora (predefinito nelle Impostazioni: ${eur(n0(IMP().costoOrario))}/h), prezzo = quanto la fai pagare. ${modo(P)==='si'?'':`<b>${modo(P)==='ritiro'?'Ritiro in bottega':'Solo consegna'}: conto solo le ore extra in negozio.</b>`}</p>
   <table class="stack"><thead><tr><th>Ruolo</th><th>Persone</th><th>Ore extra in negozio</th><th>Ore all'evento</th><th>Costo €/h</th><th>Prezzo €/h</th><th class="n">Importo</th><th></th></tr></thead><tbody>
   ${P.staff.map((l,i)=>`<tr><td>${cell('staff',i,'r','text','m','Ruolo')}</td><td>${cell('staff',i,'n','number','s','Persone')}</td><td>${cell('staff',i,'hp','number','s','Ore extra in negozio')}</td><td>${cell('staff',i,'he','number','s','Ore evento')}</td><td>${cell('staff',i,'c','number','s','Costo orario')}</td><td>${cell('staff',i,'p','number','s','Prezzo orario')}</td><td class="n" data-o="sf.${i}"></td><td>${delB('staff',i)}</td></tr>`).join('')}
   </tbody></table><div class="row top"><button class="b" data-act="addstaff">+ Persona</button></div></div>
-  <div class="card"><h2>Trasporto</h2><div class="grid">${inp('km','Km sola andata','number')}${inp('viaggi','Viaggi (andata e ritorno)','number')}${inp('eurkm','Costo €/km','number')}<label class="f">Totale trasporto<input class="i" readonly tabindex="-1" data-o="trv"></label></div></div>
-  <div class="card"><h2>Attrezzatura e materiale</h2><div class="chips">${ATT.map((a,i)=>`<button class="chip" data-act="att" data-i="${i}">+ ${esc(a[0])}</button>`).join('')}<button class="chip" data-act="att" data-i="-1">+ Altro</button></div>
-  ${P.attr.length?`<table class="stack"><thead><tr><th>Da caricare</th><th>Cosa</th><th>Da dove</th><th>Quantità</th><th>Costo cad.</th><th>Prezzo cad.</th><th class="n">Importo</th><th></th></tr></thead><tbody>
+  ${modo(P)==='ritiro'?'<div class="card"><h2>Trasporto</h2><p class="mut">Ritiro in bottega: nessun trasporto.</p></div>':`<div class="card"><h2>Trasporto</h2><div class="grid">${inp('km','Km sola andata','number')}${inp('viaggi','Viaggi (andata e ritorno)','number')}${inp('eurkm','Costo €/km','number')}<label class="f">Totale trasporto<input class="i" readonly tabindex="-1" data-o="trv"></label></div></div>`}
+  <div class="card"><h2>Attrezzatura e materiale</h2><div class="chips">${IMP().attrezzatura.map((a,i)=>`<button class="chip" data-act="att" data-i="${i}">+ ${esc(a.n)}</button>`).join('')}<button class="chip" data-act="att" data-i="-1">+ Altro</button></div>
+  ${P.attr.length?`<table class="stack"><thead><tr><th>${modo(P)==='ritiro'?'Da preparare':'Da caricare'}</th><th>Cosa</th><th>Da dove</th><th>Quantità</th><th>Costo cad.</th><th>Prezzo cad.</th><th class="n">Importo</th><th></th></tr></thead><tbody>
   ${P.attr.map((l,i)=>`<tr><td><input type="checkbox" class="ck" data-l="attr.${i}.porta" ${l.porta?'checked':''} aria-label="Da caricare"></td><td>${cell('attr',i,'n','text','m','Cosa')}</td>
   <td><select class="i" data-l="attr.${i}.f" aria-label="Da dove">${FONTI.map(o=>`<option ${l.f===o?'selected':''}>${o}</option>`).join('')}</select></td>
   <td><span class="row nw">${cell('attr',i,'q','number','s','Quantità')}<button class="b sm" data-act="qn" data-i="${i}" title="Una per ospite">=ospiti</button></span></td><td>${cell('attr',i,'c','number','s','Costo')}</td><td>${cell('attr',i,'p','number','s','Prezzo')}</td><td class="n" data-o="at.${i}"></td><td>${delB('attr',i)}</td></tr>`).join('')}
@@ -87,11 +88,8 @@ V.riepilogo=()=>{ const r=calcPrev(P), w=avvisi(P,r);
   <tr class="tt"><td>Totale</td><td></td><td class="n">${eur(r.tot)}</td></tr><tr><td>Margine</td><td></td><td class="n">${eur(r.mg)} · ${pct(r.mgp)}</td></tr></tbody></table>
   ${w.map(x=>`<div class="warn ${x[1]?'bad':''}">${esc(x[0])}</div>`).join('')}</div>
   <div class="card"><h2>Stampa e PDF</h2><p class="mut small">Per il PDF: premi un pulsante e nella finestra di stampa scegli <b>«Salva come PDF»</b> come stampante.</p>
-  <div class="row"><button class="b p" data-act="print" data-t="cliente">Preventivo per il cliente</button><button class="b" data-act="print" data-t="interno">Scheda interna (cucina e carico)</button><button class="b" data-act="copycli">Copia testo per mail o WhatsApp</button></div></div>
-  <div class="grid2"><div class="card"><h2>Da preparare in cucina</h2><table><tbody>${P.piatti.map((l,i)=>`<tr><td>${esc(l.n)}</td><td class="n">${prodTxt(l,r.pi[i])}</td></tr>`).join('')||'<tr><td class="mut">Nessun piatto</td></tr>'}</tbody></table>
-  <h3>Bevande da comprare</h3><table><tbody>${P.bevande.map(l=>`<tr><td>${esc(l.n)}</td><td class="n">${esc(l.q)}</td></tr>`).join('')||'<tr><td class="mut">Nessuna</td></tr>'}</tbody></table></div>
-  <div class="card"><h2>Da caricare</h2>${P.attr.filter(a=>a.porta).map(a=>`<div>☐ ${esc(a.n)}${n0(a.q)?' × '+esc(a.q):''} <span class="mut small">(${esc(a.f)})</span></div>`).join('')||'<p class="mut">Niente segnato "da caricare".</p>'}
-  <h3>Persone</h3>${P.staff.map(s=>`<div>${esc(s.n)} × ${esc(s.r)} · ${esc(s.hp)} h extra in negozio${P.presenti==='si'?' + '+esc(s.he)+' h all\'evento':''}</div>`).join('')}${P.allergie?`<p><b>Allergie e richieste:</b> ${esc(P.allergie)}</p>`:''}</div></div>
+  <div class="row"><button class="b p" data-act="print" data-t="cliente">Preventivo per il cliente</button><button class="b" data-act="print" data-t="cucina">Foglio per la cucina</button><button class="b" data-act="print" data-t="gestione">Foglio per noi (costi e margine)</button><button class="b" data-act="copycli">Copia testo per mail o WhatsApp</button></div>
+  <p class="mut small">Il foglio per la cucina ha solo preparazioni, allergie, data, ora, luogo e modalità, con caselle da spuntare e righe per gli appunti: niente prezzi né costi.</p></div>
   <div class="card"><h2>Appunti</h2><label class="f">Appunti interni (non vanno al cliente)<textarea class="i" data-f="appunti">${esc(P.appunti)}</textarea></label>
   <label class="f">Condizioni scritte sul preventivo<textarea class="i" data-f="condizioni">${esc(P.condizioni)}</textarea></label></div>`; };
 
@@ -106,6 +104,7 @@ function ticket(){ const tk=$('#tk'), mini=$('#mini'); if(!tk) return;
 }
 function outs(){ if(!P) return; const r=calcPrev(P);
   document.querySelectorAll('[data-o]').forEach(e=>{ const [k,i]=e.dataset.o.split('.'); let v='';
+    if(i!=null&&!({pd:P.piatti,pi:P.piatti,bv:P.bevande,sf:P.staff,at:P.attr,tq:P.tempi}[k]||[])[i]) return;
     if(k==='pd') v=prodTxt(P.piatti[i],r.pi[i]); else if(k==='pi') v=eur(r.pi[i].lordo); else if(k==='bv') v=eur(r.bv[i].p);
     else if(k==='sf') v=eur(r.sf[i].p); else if(k==='at') v=eur(r.at[i].p); else if(k==='tq') v=quando(P.tempi[i],P);
     else if(k==='trv') v=eur(r.tr)+' ('+fmt(r.kmTot)+' km)';
@@ -113,3 +112,20 @@ function outs(){ if(!P) return; const r=calcPrev(P);
     if(e.tagName==='INPUT') e.value=v; else e.textContent=v; });
   ticket();
 }
+
+/* ===================== IMPOSTAZIONI DI BASE ===================== */
+const sinp=(f,lab,cls='')=>`<label class="f ${cls}">${lab}<input class="i" type="text" inputmode="decimal" data-s="${f}" value="${esc(IMP()[f])}"></label>`;
+const scell=(a,i,k,cls='s',lab=k)=>`<input class="i ${cls}" type="text" ${cls==='s'?'inputmode="decimal"':''} data-sl="${a}.${i}.${k}" value="${esc(IMP()[a][i][k])}" aria-label="${esc(lab)}">`;
+const sdel=(a,i)=>`<button class="b sm x" data-act="sdel" data-arr="${a}" data-i="${i}" aria-label="Togli" title="Togli">✕</button>`;
+V.impostazioni=()=>{ const I=IMP(); return `<div class="card"><h2>Impostazioni di base</h2><p class="mut small">Valgono per i <b>preventivi nuovi</b>; quelli già fatti non cambiano. Si salvano nell'archivio e valgono su tutti i computer.</p>
+  <div class="grid">${sinp('costoOrario','Costo del personale €/h (quanto ti costa)')}${sinp('prezzoCuoco','Prezzo al cliente €/h – cuoco')}${sinp('prezzoServizio','Prezzo al cliente €/h – servizio')}${sinp('eurkm','Costo trasporto €/km')}
+  ${sinp('iva','IVA %')}${sinp('impr','Imprevisti %')}${sinp('fc','Food cost stimato % (piatti senza ricetta)')}${sinp('obiettivo','Margine obiettivo %')}</div>
+  <p class="mut small">Nella Cucina il costo orario del laboratorio è ${eur(S?S.parametri.costoOrario:null)}/h: è quello già dentro il costo delle ricette.</p></div>
+  <div class="card"><h2>La mia attrezzatura e il materiale</h2><p class="mut small">Costo = quanto ti costa ogni volta che la usi (o al pezzo per l'usa e getta). Prezzo = quanto la fai pagare. Le cose "nostre" possono stare a 0: servono per la lista da caricare.</p>
+  <table class="stack"><thead><tr><th>Cosa</th><th>Da dove</th><th>Costo cad.</th><th>Prezzo cad.</th><th></th></tr></thead><tbody>
+  ${I.attrezzatura.map((a,i)=>`<tr><td>${scell('attrezzatura',i,'n','m','Cosa')}</td><td><select class="i" data-sl="attrezzatura.${i}.f" aria-label="Da dove">${FONTI.map(o=>`<option ${a.f===o?'selected':''}>${o}</option>`).join('')}</select></td><td>${scell('attrezzatura',i,'c','s','Costo')}</td><td>${scell('attrezzatura',i,'p','s','Prezzo')}</td><td>${sdel('attrezzatura',i)}</td></tr>`).join('')}
+  </tbody></table><div class="row top"><button class="b" data-act="sadd" data-arr="attrezzatura">+ Attrezzatura</button></div></div>
+  <div class="card"><h2>Bevande</h2><table class="stack"><thead><tr><th>Bevanda</th><th>Quante a persona</th><th>Costo cad.</th><th>Prezzo cad.</th><th></th></tr></thead><tbody>
+  ${I.bevande.map((b,i)=>`<tr><td>${scell('bevande',i,'n','m','Bevanda')}</td><td>${scell('bevande',i,'x','s','A persona')}</td><td>${scell('bevande',i,'c','s','Costo')}</td><td>${scell('bevande',i,'p','s','Prezzo')}</td><td>${sdel('bevande',i)}</td></tr>`).join('')}
+  </tbody></table><div class="row top"><button class="b" data-act="sadd" data-arr="bevande">+ Bevanda</button></div></div>
+  <div class="card"><h2>Condizioni scritte sul preventivo</h2><label class="f">Testo di partenza per i preventivi nuovi<textarea class="i" data-s="condizioni">${esc(I.condizioni)}</textarea></label></div>`; };

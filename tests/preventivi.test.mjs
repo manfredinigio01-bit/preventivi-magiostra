@@ -106,9 +106,19 @@ test('uso completo: collego, creo un preventivo, salvo online solo preventivi.js
   const cli = await pg.innerText('#print');
   assert.match(cli, /Cliente di prova/); assert.match(cli, /Impasto base/); assert.match(cli, /Totale/);
   assert.doesNotMatch(cli, /Ci costa|Margine|margine|food cost/i, 'costi interni nel preventivo del cliente!');
-  await pg.click('[data-act=print][data-t=interno]'); await pg.waitForTimeout(200);
-  assert.match(await pg.innerText('#print'), /Da preparare in cucina[\s\S]*Impasto base[\s\S]*1 kg/);
-  assert.equal(await pg.evaluate(() => window.__stampe), 2);
+  if (await pg.locator('[data-act=print][data-t=cucina]').count()) { // dalla 0.2.0: foglio cucina + foglio conti
+    await pg.click('[data-act=print][data-t=cucina]'); await pg.waitForTimeout(200);
+    const cuc = await pg.innerText('#print');
+    assert.match(cuc, /Preparazioni[\s\S]*Impasto base[\s\S]*1 kg/); assert.match(cuc, /Allergie/);
+    assert.doesNotMatch(cuc, /€|costo|margine|prezzo/i, 'prezzi o costi nel foglio della cucina!');
+    await pg.click('[data-act=print][data-t=gestione]'); await pg.waitForTimeout(200);
+    assert.match(await pg.innerText('#print'), /Margine[\s\S]*Impasto base/);
+    assert.equal(await pg.evaluate(() => window.__stampe), 3);
+  } else {
+    await pg.click('[data-act=print][data-t=interno]'); await pg.waitForTimeout(200);
+    assert.match(await pg.innerText('#print'), /Da preparare in cucina[\s\S]*Impasto base[\s\S]*1 kg/);
+    assert.equal(await pg.evaluate(() => window.__stampe), 2);
+  }
   assert.deepEqual(app.errori, []); await app.ctx.close();
 });
 
@@ -151,6 +161,67 @@ test('dalla 0.1.3: nessuna ora di preparazione predefinita (è già nel costo de
   await app.ctx.close();
   if (r.v.localeCompare('0.1.3', undefined, { numeric: true }) < 0) return t.skip('versione ' + r.v);
   assert.deepEqual(r.hp, ['0', '0']);
+});
+
+const da020 = async (pg, t) => { const v = await pg.evaluate(() => APP_VERSION); if (v.localeCompare('0.2.0', undefined, { numeric: true }) < 0) { t.skip('versione ' + v); return false; } return true; };
+async function entra(app) { const pg = app.pagina; await githubFinto(pg);
+  await pg.fill('#pw1', 'passwordprova1'); await pg.fill('#pw2', 'passwordprova1'); await pg.fill('#tok', 'github_pat_' + 'x'.repeat(30));
+  await pg.click('[data-act=setup]'); await pg.waitForSelector('#hdr:not(.hidden)', { timeout: 20000 }); await pg.waitForTimeout(400); return pg; }
+
+test('dalla 0.2.0: la ✕ toglie la riga giusta (piatti, bevande, tempi) anche con la data inserita', async (t) => {
+  const app = await apriApp(browser, server.url); const pg = await entra(app);
+  if (!(await da020(pg, t))) return app.ctx.close();
+  await pg.click('[data-act=new] >> nth=0'); await pg.fill('[data-f=data]', '2027-01-15');
+  const prima = await pg.evaluate(() => P.tempi.map((x) => x.t));
+  await pg.click('[data-act=del][data-arr=tempi] >> nth=1'); await pg.waitForTimeout(150);
+  assert.deepEqual(await pg.evaluate(() => P.tempi.map((x) => x.t)), prima.filter((_, i) => i !== 1));
+  assert.equal(await pg.locator('[data-act=del][data-arr=tempi]').count(), prima.length - 1);
+  await pg.click('[data-tab=menu]');
+  for (let k = 0; k < 3; k++) await pg.click(`#res [data-act=add] >> nth=${k}`);
+  const nomi = await pg.evaluate(() => P.piatti.map((x) => x.n));
+  await pg.fill('[data-l="piatti.0.q"]', '150'); await pg.click('[data-act=del][data-arr=piatti] >> nth=1'); await pg.waitForTimeout(150);
+  assert.deepEqual(await pg.evaluate(() => P.piatti.map((x) => x.n)), [nomi[0], nomi[2]]);
+  assert.equal(await pg.locator('[data-act=del][data-arr=piatti]').count(), 2, 'la schermata non si è aggiornata');
+  await pg.click('[data-act=bev] >> nth=0'); await pg.click('[data-act=bev] >> nth=1');
+  await pg.click('[data-act=del][data-arr=bevande] >> nth=0'); await pg.waitForTimeout(150);
+  assert.equal(await pg.locator('[data-act=del][data-arr=bevande]').count(), 1);
+  assert.deepEqual(app.errori, []); await app.ctx.close();
+});
+
+test('dalla 0.2.0: ritiro in bottega e consegna', async (t) => {
+  const app = await apriApp(browser, server.url); const pg = app.pagina;
+  if (!(await da020(pg, t))) return app.ctx.close();
+  const r = await pg.evaluate((d) => { S = sanitizeCuc(d); reindex(); PV = emptyPV();
+    const p = nuovo(); p.km = '20'; p.viaggi = '1'; p.eurkm = '0.5';
+    p.staff = [{ r: 'Cuoco', n: '1', hp: '2', he: '4', c: '18', p: '30' }];
+    const si = calcPrev(p); p.presenti = 'ritiro'; const rit = calcPrev(p); p.presenti = 'consegna'; const con = calcPrev(p);
+    return { si: [si.tr, si.pers.h], rit: [rit.tr, rit.pers.h], con: [con.tr, con.pers.h],
+      vecchio: sanitizeP({ presenti: 'no' }).presenti, ora: sanitizeP({ oraConsegna: '18:30' }).oraConsegna, oraNo: sanitizeP({ oraConsegna: '<b>' }).oraConsegna,
+      avviso: avvisi(Object.assign(nuovo(), { presenti: 'ritiro' }), calcPrev(nuovo())).map((x) => x[0]).join(' ') }; }, dati);
+  assert.deepEqual(r.si, [20, 6]); assert.deepEqual(r.rit, [0, 2], 'ritiro: niente trasporto né ore all\'evento'); assert.deepEqual(r.con, [20, 2]);
+  assert.equal(r.vecchio, 'consegna', 'i preventivi vecchi "solo consegna" restano consegna');
+  assert.equal(r.ora, '18:30'); assert.equal(r.oraNo, '');
+  assert.match(r.avviso, /ora di ritiro/);
+  await app.ctx.close();
+});
+
+test('dalla 0.2.0: impostazioni di base usate dai preventivi nuovi e salvate online', async (t) => {
+  const app = await apriApp(browser, server.url); const pg = app.pagina; const gh = await githubFinto(pg);
+  await pg.fill('#pw1', 'passwordprova1'); await pg.fill('#pw2', 'passwordprova1'); await pg.fill('#tok', 'github_pat_' + 'x'.repeat(30));
+  await pg.click('[data-act=setup]'); await pg.waitForSelector('#hdr:not(.hidden)', { timeout: 20000 }); await pg.waitForTimeout(400);
+  if (!(await da020(pg, t))) return app.ctx.close();
+  await pg.click('[data-tab=impostazioni]');
+  await pg.fill('[data-s=costoOrario]', '21,5'); await pg.fill('[data-s=prezzoServizio]', '28');
+  await pg.click('[data-act=sadd][data-arr=attrezzatura]'); await pg.fill('[data-sl="attrezzatura.12.n"]', 'Gazebo'); await pg.fill('[data-sl="attrezzatura.12.c"]', '10');
+  await pg.click('[data-act=sdel][data-arr=bevande] >> nth=0');
+  await pg.click('[data-tab=elenco]'); await pg.click('[data-act=new] >> nth=0');
+  const p = await pg.evaluate(() => ({ c: P.staff.map((s) => s.c), pz: P.staff[1].p, b: IMP().bevande[0].n }));
+  assert.deepEqual(p.c, ['21,5', '21,5']); assert.equal(p.pz, '28'); assert.notEqual(p.b, 'Acqua naturale/frizzante 1,5 l');
+  await pg.click('[data-tab=servizio]'); await pg.click('[data-act=att] >> text=Gazebo');
+  assert.equal(await pg.evaluate(() => P.attr[0].c), '10');
+  await pg.waitForTimeout(2500);
+  if (!(await pg.evaluate(() => PROVA))) { assert.equal(gh.prev.impostazioni.costoOrario, '21,5'); assert.equal(gh.prev.impostazioni.attrezzatura.at(-1).n, 'Gazebo'); }
+  assert.deepEqual(app.errori, []); await app.ctx.close();
 });
 
 test('versione coerente', async () => {
