@@ -9,7 +9,7 @@ const PFX=PROVA?'prova_':'';
 if(PROVA){
   document.title='PROVA – '+document.title;
   document.querySelector('link[rel="manifest"]')?.remove();
-  document.body.insertAdjacentHTML('afterbegin','<div id="provabar">VERSIONE DI PROVA — dati separati da quelli veri; GitHub si legge ma non si modifica.</div>');
+  document.body.insertAdjacentHTML('afterbegin','<div id="provabar">VERSIONE DI PROVA — dati separati da quelli veri; GitHub si legge ma non si modifica. <a href="../">Torna ai Preventivi veri</a></div>');
 }
 const APP_VERSION='0.2.0';
 const DEF_REPO='manfredinigio01-bit/magiostra-cucina-dati';

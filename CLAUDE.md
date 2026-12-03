@@ -48,6 +48,7 @@ Tre fogli (decisione di Giovanni, 3/12/2026): `stampaCliente()` (logo `icons/log
 - Prima di ogni `promuovi`: zip della nuova versione in `1-IN-USO`, lo zip che c'era passa in `2-PRECEDENTE`, quello di `2-PRECEDENTE` in `storico`. Gli zip li ha creati il collegamento a Drive, quindi può spostarli (`update_file` con `parentId`); le cartelle delle altre app invece no.
 
 ## Note per le modifiche
+- La prova (`/prova/`) sta dentro l'ambito dell'app installata: Edge può aprirla nella finestra dell'app e Giovanni crede di aver perso l'app vera (3/12/2026). Nella fascia gialla c'è il pulsante "Torna ai Preventivi veri" (`../`). Far provare la prova in una scheda normale di Edge.
 - Ogni azione che aggiunge o toglie righe fa `commit(); render();`. Mai `outs()` prima di `render()`: aggiornava i totali di righe appena tolte, andava in errore e la ✕ sembrava non funzionare (bug della 0.1.x). `outs()` ora salta le righe che non esistono più.
 
 ## Versioni

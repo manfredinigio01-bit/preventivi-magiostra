@@ -4,6 +4,7 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-s
 button,input,select,textarea{font:inherit;color:inherit}
 .hidden{display:none!important}
 #provabar{background:#ffd54a;color:#3a2a00;padding:6px 20px;font-weight:600;font-size:13px;text-align:center}
+#provabar a{display:inline-block;margin-left:10px;background:#2d4b6e;color:#fff;padding:4px 12px;border-radius:6px;text-decoration:none}
 #updbar{background:var(--wl);color:#3a2a00;padding:8px 18px;text-align:center;font-size:14px;position:sticky;top:0;z-index:30}
 header.app{display:flex;align-items:center;gap:14px;padding:10px 18px;background:var(--t);color:#fff;position:sticky;top:0;z-index:20;flex-wrap:wrap}
 header.app h1{font-size:17px;margin:0;font-weight:700;white-space:nowrap}
