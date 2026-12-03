@@ -277,6 +277,26 @@ test('dalla 0.2.2: anteprima modificabile, poi Stampa o Scarica PDF senza la fin
   assert.deepEqual(app.errori, []); await app.ctx.close();
 });
 
+test('dalla 0.2.3: i nomi dei piatti seguono la Cucina (non nei preventivi fatti o persi, mai quelli scritti a mano)', async (t) => {
+  const app = await apriApp(browser, server.url); const pg = app.pagina;
+  const v = await pg.evaluate(() => APP_VERSION); if (v.localeCompare('0.2.3', undefined, { numeric: true }) < 0) { t.skip('versione ' + v); return app.ctx.close(); }
+  const r = await pg.evaluate((d) => {
+    const riga = (x) => Object.assign({ c: 'Gastronomia', g: '', u: 'etto', p: '1.8', q: '100', rid: '', aid: '', cu: '', src: '' }, x);
+    PV = emptyPV();
+    PV.preventivi = [sanitizeP({ id: 'pv-a', stato: 'bozza', piatti: [
+        riga({ n: 'Impasto base (Laura)', rid: 'r-base' }),             // preventivo vecchio senza src: si riconosce dal nome
+        riga({ n: 'Nome vecchio', rid: 'r-base', src: 'r:r-base' }),     // già collegato
+        riga({ n: 'Piatto scritto a mano', rid: 'r-base' }) ] }),        // a mano, con il costo preso da una ricetta: non si tocca
+      sanitizeP({ id: 'pv-b', stato: 'fatto', piatti: [riga({ n: 'Nome vecchio', rid: 'r-base', src: 'r:r-base' })] })];
+    S = sanitizeCuc(d); reindex();
+    return { a: PV.preventivi[0].piatti.map((l) => [l.n, l.src]), b: PV.preventivi[1].piatti[0].n, nuova: lineaDa(CAT.find((x) => x.rid === 'r-base'), nuovo()).src };
+  }, dati);
+  assert.deepEqual(r.a, [['Impasto base', 'r:r-base'], ['Impasto base', 'r:r-base'], ['Piatto scritto a mano', '']]);
+  assert.equal(r.b, 'Nome vecchio', 'un preventivo fatto non deve cambiare');
+  assert.equal(r.nuova, 'r:r-base');
+  assert.deepEqual(app.errori, []); await app.ctx.close();
+});
+
 test('versione coerente', async () => {
   const v = (await leggiJSON((PERCORSO.includes('prova') ? 'prova/' : '') + 'version.json')).version;
   const app = await apriApp(browser, server.url); assert.equal(await app.pagina.evaluate(() => APP_VERSION), v); await app.ctx.close();

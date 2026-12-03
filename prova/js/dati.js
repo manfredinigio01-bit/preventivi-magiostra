@@ -39,7 +39,7 @@ function sanitizeP(p){
     stato:STATI.includes(p.stato)?p.stato:'bozza',cliente:str(p.cliente,120),telefono:str(p.telefono,40),email:str(p.email,120),
     tipo:TIPI[p.tipo]?p.tipo:'cena',data:/^\d{4}-\d{2}-\d{2}$/.test(p.data||'')?p.data:'',ora:/^\d{2}:\d{2}$/.test(p.ora||'')?p.ora:'',luogo:str(p.luogo,200),
     km:nstr(p.km),ospiti:nstr(p.ospiti),bambini:nstr(p.bambini),presenti:modo(p),oraConsegna:/^\d{2}:\d{2}$/.test(p.oraConsegna||'')?p.oraConsegna:'',allergie:str(p.allergie,1500),
-    piatti:arr(p.piatti,80).map(l=>({n:str(l.n,160),c:str(l.c,60),g:str(l.g,60),u:UNITA.includes(l.u)?l.u:'porz',p:nstr(l.p),q:nstr(l.q),rid:l.rid&&ID_OK.test(l.rid)?l.rid:'',aid:l.aid&&ID_OK.test(l.aid)?l.aid:'',cu:nstr(l.cu)})).filter(l=>l.n),
+    piatti:arr(p.piatti,80).map(l=>({n:str(l.n,160),c:str(l.c,60),g:str(l.g,60),src:/^[ra]:[A-Za-z0-9_-]{1,80}$/.test(l.src||'')?l.src:'',u:UNITA.includes(l.u)?l.u:'porz',p:nstr(l.p),q:nstr(l.q),rid:l.rid&&ID_OK.test(l.rid)?l.rid:'',aid:l.aid&&ID_OK.test(l.aid)?l.aid:'',cu:nstr(l.cu)})).filter(l=>l.n),
     bevande:arr(p.bevande,40).map(l=>({n:str(l.n,120),q:nstr(l.q),c:nstr(l.c),p:nstr(l.p)})),
     staff:arr(p.staff,30).map(l=>({r:str(l.r,60),n:nstr(l.n),hp:nstr(l.hp),he:nstr(l.he),c:nstr(l.c),p:nstr(l.p)})),
     attr:arr(p.attr,80).map(l=>({n:str(l.n,120),f:FONTI.includes(l.f)?l.f:'nostra',q:nstr(l.q),c:nstr(l.c),p:nstr(l.p),porta:l.porta!==false})),
@@ -67,8 +67,29 @@ function sanitizeCuc(D){
   for(const r of o.ricette) if(!Array.isArray(r.righe)) r.righe=[];
   return o;
 }
-let IMAP=new Map(), RMAP=new Map(), CCACHE=new Map();
-function reindex(){ IMAP=new Map(S.ingredienti.map(i=>[i.id,i])); RMAP=new Map(S.ricette.map(r=>[r.id,r])); CCACHE=new Map(); buildCat(); }
+let IMAP=new Map(), RMAP=new Map(), AMAP=new Map(), CCACHE=new Map();
+function reindex(){ IMAP=new Map(S.ingredienti.map(i=>[i.id,i])); RMAP=new Map(S.ricette.map(r=>[r.id,r])); AMAP=new Map(S.archivio.map(a=>[a.id,a])); CCACHE=new Map(); buildCat(); aggiornaNomi(); }
+/* I piatti presi dalla Cucina seguono il nome che hanno nella Cucina (es. "Salame di cioccolato (Laura)" → "Salame di cioccolato").
+   src = da dove è stato preso il piatto: 'r:<ricetta>' o 'a:<archivio>'; vuoto = piatto scritto a mano (il nome non si tocca).
+   Non si toccano i preventivi "fatto" o "perso": restano come erano. */
+function fonteDi(l){
+  if(l.src) return l.src;
+  const r=l.rid&&getR(l.rid), it=l.rid&&CAT.find(d=>d.key==='r:'+l.rid);
+  if(l.aid&&it&&it.aid===l.aid) return 'r:'+l.rid;
+  if(l.aid&&AMAP.has(l.aid)) return 'a:'+l.aid;
+  if(r&&normN(r.nome)===normN(l.n)) return 'r:'+l.rid;
+  return '';
+}
+function nomeDaCucina(src){ const id=src.slice(2); const x=src[0]==='r'?getR(id):AMAP.get(id); return x&&x.nome?String(x.nome).slice(0,160):''; }
+function aggiornaNomi(){
+  if(!PV||!S) return 0; let n=0;
+  for(const p of lista()){ if(p.stato==='fatto'||p.stato==='perso') continue; let cambiato=false;
+    for(const l of p.piatti){ const src=fonteDi(l); if(src!==l.src){ l.src=src; cambiato=true; } if(!src) continue;
+      const nuovo=nomeDaCucina(src); if(nuovo&&nuovo!==l.n){ l.n=nuovo; n++; cambiato=true; } }
+    if(cambiato) touch(p); }
+  if(n){ PV.updatedAt=now(); dirty=true; clearTimeout(saveT); saveT=setTimeout(async()=>{ await saveLocal(); sync(); },700); setTimeout(()=>toast(`Aggiornat${n===1?'o 1 nome':'i '+n+' nomi'} di piatti dalla Cucina`),300); }
+  return n;
+}
 const getI=id=>IMAP.get(id);
 const getR=id=>RMAP.get(id);
 const unitCost=i=>i&&i.prezzo!=null&&i.formato?i.prezzo/i.formato:null;

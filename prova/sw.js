@@ -1,6 +1,6 @@
 // Service worker app Preventivi: prima la rete, poi la cache (funziona offline). Non tocca mai le richieste verso GitHub.
 const PROVA=self.registration.scope.includes('/prova/');
-const CACHE=(PROVA?'prova-':'')+'preventivi-v7';
+const CACHE=(PROVA?'prova-':'')+'preventivi-v8';
 const PREFISSO=PROVA?'prova-preventivi-':'preventivi-';
 const FILES=['./','index.html','stile.css',...['base','foodcost','github','dati','calcolo','blocco','schermate','stampa','avvio'].map(n=>`js/${n}.js`),'manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','icons/favicon.png','icons/logo-scritta.png','lib/html2canvas.min.js','lib/jspdf.umd.min.js'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()));});

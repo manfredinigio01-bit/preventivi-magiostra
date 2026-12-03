@@ -29,7 +29,7 @@ function nuovo(){
     fc:I.fc,impr:I.impr,sconto:'0',iva:I.iva,obiettivo:I.obiettivo,dettaglio:'totale',condizioni:I.condizioni,tempi:tempiDi('si')});
 }
 function stdQ(l,p){ const k=(TIPI[p.tipo]||TIPI.cena)[1]; return l.u==='etto'?String(Math.round((GR[l.c]||100)*k/10)*10):'1'; }
-function lineaDa(it,p){ const l={n:it.n,c:it.cat,u:it.u,p:it.p!=null?String(Math.round(it.p*100)/100):'',rid:it.rid,aid:it.aid,cu:''}; l.q=stdQ(l,p); return l; }
+function lineaDa(it,p){ const l={n:it.n,c:it.cat,src:it.key,u:it.u,p:it.p!=null?String(Math.round(it.p*100)/100):'',rid:it.rid,aid:it.aid,cu:''}; l.q=stdQ(l,p); return l; }
 const teste=p=>n0(p.ospiti)+n0(p.bambini);
 
 function calcPrev(p){

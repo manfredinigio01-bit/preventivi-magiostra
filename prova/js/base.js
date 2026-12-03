@@ -11,7 +11,7 @@ if(PROVA){
   document.querySelector('link[rel="manifest"]')?.remove();
   document.body.insertAdjacentHTML('afterbegin','<div id="provabar">VERSIONE DI PROVA — dati separati da quelli veri; GitHub si legge ma non si modifica. <a href="../">Torna ai Preventivi veri</a></div>');
 }
-const APP_VERSION='0.2.2';
+const APP_VERSION='0.2.3';
 const DEF_REPO='manfredinigio01-bit/magiostra-cucina-dati';
 const DATA_FILE='preventivi.json';   // scritto da questa app
 const CUC_FILE='ricettario.json';    // dell'app Cucina: solo lettura

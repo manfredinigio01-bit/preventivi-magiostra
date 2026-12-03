@@ -95,5 +95,7 @@ async function start(){
   await Promise.all([loadCucina(),sync()]); render();
   setInterval(()=>{ if(KEY) sync(); },60000);
   setInterval(()=>{ if(KEY) loadCucina(); },10*60000);
+  const rileggi=()=>{ if(KEY&&!document.hidden&&(!CUC_AT||now()-CUC_AT>60000)) loadCucina(); };
+  addEventListener('focus',rileggi); document.addEventListener('visibilitychange',rileggi);
   addEventListener('online',()=>sync());
 }
