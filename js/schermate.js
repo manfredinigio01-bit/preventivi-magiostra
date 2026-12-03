@@ -89,7 +89,7 @@ V.riepilogo=()=>{ const r=calcPrev(P), w=avvisi(P,r);
   <tr class="tt"><td>Imponibile</td><td class="n">${eur(r.costi)}</td><td class="n">${eur(r.imp)}</td></tr><tr><td>IVA ${esc(n0(P.iva))}%</td><td></td><td class="n">${eur(r.ivaE)}</td></tr>
   <tr class="tt"><td>Totale</td><td></td><td class="n">${eur(r.tot)}</td></tr><tr><td>Margine</td><td></td><td class="n">${eur(r.mg)} · ${pct(r.mgp)}</td></tr></tbody></table>
   ${w.map(x=>`<div class="warn ${x[1]?'bad':''}">${esc(x[0])}</div>`).join('')}</div>
-  <div class="card"><h2>Stampa e PDF</h2><p class="mut small">Per il PDF: premi un pulsante e nella finestra di stampa scegli <b>«Salva come PDF»</b> come stampante.</p>
+  <div class="card"><h2>Stampa e PDF</h2><p class="mut small">Premi un foglio: si apre l'<b>anteprima</b>, dove puoi correggere il testo cliccandoci sopra, poi scegli <b>Stampa</b> o <b>Scarica PDF</b>.</p>
   <div class="row"><button class="b p" data-act="print" data-t="cliente">Preventivo per il cliente</button><button class="b" data-act="print" data-t="cucina">Foglio per la cucina</button><button class="b" data-act="print" data-t="gestione">Foglio per noi (costi e margine)</button><button class="b" data-act="copycli">Copia testo per mail o WhatsApp</button></div>
   <p class="mut small">Il foglio per la cucina ha solo preparazioni, allergie, data, ora, luogo e modalità, con caselle da spuntare e righe per gli appunti: niente prezzi né costi.</p></div>
   <div class="card"><h2>Appunti</h2><label class="f">Appunti interni (non vanno al cliente)<textarea class="i" data-f="appunti">${esc(P.appunti)}</textarea></label>

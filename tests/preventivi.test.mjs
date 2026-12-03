@@ -33,7 +33,7 @@ async function githubFinto(pagina) {
 }
 
 // dalla 0.2.2 il pulsante chiede "Stampa" o "Scarica PDF"
-async function stampa(pg, t) { await pg.click(`[data-act=print][data-t=${t}]`); const s = pg.locator(`[data-act=faistampa][data-t=${t}][data-m=stampa]`); if (await s.count()) await s.click(); await pg.waitForTimeout(200); }
+async function stampa(pg, t) { await pg.click(`[data-act=print][data-t=${t}]`); const s = pg.locator('[data-act=antstampa]'); if (await s.count()) { await s.click(); await pg.click('[data-act=antchiudi]'); } await pg.waitForTimeout(200); }
 
 test('primo avvio: chiede password e chiave, senza Cucina su questo computer', async () => {
   const app = await apriApp(browser, server.url);
@@ -250,20 +250,30 @@ test('dalla 0.2.1: niente gruppi automatici nel menù, gruppi e ordine decisi a 
   assert.deepEqual(app.errori, []); await app.ctx.close();
 });
 
-test('dalla 0.2.2: Scarica PDF crea il file direttamente, senza la finestra di stampa', async (t) => {
+test('dalla 0.2.2: anteprima modificabile, poi Stampa o Scarica PDF senza la finestra di stampa', async (t) => {
   const app = await apriApp(browser, server.url); const pg = await entra(app);
   const v = await pg.evaluate(() => APP_VERSION); if (v.localeCompare('0.2.2', undefined, { numeric: true }) < 0) { t.skip('versione ' + v); return app.ctx.close(); }
-  await pg.addInitScript(() => { window.print = () => { window.__stampe = (window.__stampe || 0) + 1; }; });
+  await pg.evaluate(() => { window.print = () => { window.__stampe = (window.__stampe || 0) + 1; }; });
   await pg.click('[data-act=new] >> nth=0'); await pg.fill('[data-f=cliente]', 'Cliente PDF'); await pg.click('[data-tab=menu]');
   await pg.click('#res [data-act=add] >> nth=0'); await pg.click('[data-tab=riepilogo]');
+  // correzione a mano nell'anteprima: va in stampa ma non cambia i dati
+  await pg.click('[data-act=print][data-t=cliente]');
+  assert.equal(await pg.getAttribute('#antfoglio', 'contenteditable'), 'true');
+  await pg.evaluate(() => { const b = [...document.querySelectorAll('#antfoglio b')].find((x) => x.textContent === 'Cliente PDF'); b.textContent = 'Cliente Corretto'; });
+  await pg.click('[data-act=antstampa]'); await pg.waitForTimeout(200);
+  assert.match(await pg.innerText('#print'), /Cliente Corretto/); assert.equal(await pg.evaluate(() => P.cliente), 'Cliente PDF');
+  assert.equal(await pg.evaluate(() => window.__stampe), 1);
+  await pg.click('[data-act=antrifai]'); assert.match(await pg.innerText('#antfoglio'), /Cliente PDF/);
+  await pg.click('[data-act=antchiudi]');
   for (const [tipo, nome] of [['cliente', 'Preventivo'], ['cucina', 'Cucina'], ['gestione', 'Conti']]) {
     await pg.click(`[data-act=print][data-t=${tipo}]`);
-    const [dl] = await Promise.all([pg.waitForEvent('download', { timeout: 30000 }), pg.click(`[data-act=faistampa][data-t=${tipo}][data-m=pdf]`)]);
+    const [dl] = await Promise.all([pg.waitForEvent('download', { timeout: 30000 }), pg.click('[data-act=antpdf]')]);
     assert.match(dl.suggestedFilename(), new RegExp(`^${nome} \\d{4}-\\d{3} Cliente PDF\\.pdf$`));
     const buf = await (await import('node:fs/promises')).readFile(await dl.path());
     assert.equal(buf.subarray(0, 4).toString(), '%PDF'); assert.ok(buf.length > 20000, 'PDF troppo piccolo: ' + buf.length);
+    await pg.click('[data-act=antchiudi]');
   }
-  assert.equal(await pg.evaluate(() => window.__stampe || 0), 0, 'il PDF non deve aprire la finestra di stampa');
+  assert.equal(await pg.evaluate(() => window.__stampe), 1, 'il PDF non deve aprire la finestra di stampa');
   assert.deepEqual(app.errori, []); await app.ctx.close();
 });
 

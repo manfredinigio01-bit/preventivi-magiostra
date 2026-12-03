@@ -3,19 +3,39 @@
    Il PDF si fa dalla finestra di stampa del browser (stampante «Salva come PDF»):
    il titolo della pagina diventa il nome proposto per il file. */
 const DITTA='La Magiostra di Aquilino e C. snc · Via Grado 1, 26100 Cremona (CR) · tel. 0372 21415';
-let STAMPA_MODO='stampa'; // 'stampa' = finestra di stampa; 'pdf' = file PDF scaricato direttamente
+let STAMPA_MODO='anteprima'; // 'anteprima' = foglio modificabile prima di stampare; 'stampa' = finestra di stampa; 'pdf' = file scaricato
+let ANT_NOME='';
 function stampaHTML(html,titolo){
   const nome=titolo.replace(/[\\/:*?"<>|]+/g,' ').replace(/\s+/g,' ').trim();
+  if(STAMPA_MODO==='anteprima') return apriAnteprima(html,nome);
   $('#print').innerHTML=html;
   if(STAMPA_MODO==='pdf') return creaPDF(html,nome);
-  const t=document.title; document.title=nome;
-  const fine=()=>{ document.title=t; removeEventListener('afterprint',fine); };
-  addEventListener('afterprint',fine); setTimeout(()=>{ window.print(); },60);
+  stampaOra(nome);
 }
-// scelta dopo il pulsante: stampa o PDF
+function stampaOra(nome){ const t=document.title; document.title=nome;
+  const fine=()=>{ document.title=t; removeEventListener('afterprint',fine); };
+  addEventListener('afterprint',fine); setTimeout(()=>{ window.print(); },60); }
+
+/* ANTEPRIMA MODIFICABILE: il foglio a grandezza vera; si clicca sul testo e si corregge.
+   Le correzioni valgono solo per questa stampa o questo PDF: i dati del preventivo non cambiano. */
 const FOGLI={cliente:['Preventivo per il cliente',()=>stampaCliente()],cucina:['Foglio per la cucina',()=>stampaCucina()],gestione:['Foglio per noi (costi e margine)',()=>stampaGestione()]};
-function sceltaStampa(t){ dialogo(FOGLI[t][0],`<div class="row"><button class="b p big" data-act="faistampa" data-t="${t}" data-m="stampa">🖨 Stampa</button><button class="b p big" data-act="faistampa" data-t="${t}" data-m="pdf">⬇ Scarica PDF</button></div><p class="mut small">Il PDF lo crea l'app e lo trovi nella cartella Download.</p>`); }
-function faiStampa(t,m){ if($('#dlg').open) $('#dlg').close(); STAMPA_MODO=m; try{ FOGLI[t][1](); }finally{ STAMPA_MODO='stampa'; } }
+let ANT_TIPO='';
+function sceltaStampa(t){ ANT_TIPO=t; STAMPA_MODO='anteprima'; FOGLI[t][1](); }
+function apriAnteprima(html,nome){
+  ANT_NOME=nome; let o=$('#anteprima');
+  if(!o){ o=document.createElement('div'); o.id='anteprima'; document.body.appendChild(o); }
+  o.innerHTML=`<div class="ant-bar"><b>${esc(FOGLI[ANT_TIPO]?FOGLI[ANT_TIPO][0]:'Anteprima')}</b><span class="mut small">Clicca sul testo per correggerlo. Le correzioni valgono solo per questa stampa.</span>
+    <span class="row"><button class="b" data-act="antrifai" title="Torna al foglio come esce dai dati">Annulla correzioni</button><button class="b p big" data-act="antstampa">🖨 Stampa</button><button class="b p big" data-act="antpdf">⬇ Scarica PDF</button><button class="b" data-act="antchiudi" aria-label="Chiudi">✕ Chiudi</button></span></div>
+    <div class="ant-foglio foglio" id="antfoglio" contenteditable="true" spellcheck="true">${html}</div>`;
+  o.classList.add('on'); document.body.classList.add('ant-aperta'); o.scrollTop=0;
+}
+function chiudiAnteprima(){ const o=$('#anteprima'); if(o){ o.classList.remove('on'); o.innerHTML=''; } document.body.classList.remove('ant-aperta'); }
+function antHTML(){ return $('#antfoglio').innerHTML; }
+function antStampa(){ $('#print').innerHTML=antHTML(); stampaOra(ANT_NOME); }
+function antPDF(){ creaPDF(antHTML(),ANT_NOME); }
+// incollare solo testo semplice (niente immagini o formattazioni da altri programmi)
+document.addEventListener('paste',e=>{ if(!e.target.closest||!e.target.closest('#antfoglio')) return; e.preventDefault(); const t=(e.clipboardData||window.clipboardData).getData('text/plain'); document.execCommand('insertText',false,t); });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&$('#anteprima.on')&&!$('#dlg').open) chiudiAnteprima(); });
 
 /* ===================== PDF SCARICATO (html2canvas + jsPDF, nella cartella lib/, licenza MIT) =====================
    Disegna il foglio A4 come immagine nitida (scala 2), lo divide in pagine senza tagliare righe, tabelle o firme. */

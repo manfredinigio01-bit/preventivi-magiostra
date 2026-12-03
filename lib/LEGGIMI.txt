@@ -1,0 +1,4 @@
+Librerie usate SOLO per il pulsante "Scarica PDF" (caricate quando servono):
+- html2canvas 1.4.1 — https://html2canvas.hertzen.com — licenza MIT, (c) Niklas von Hertzen
+- jsPDF 2.5.2 — https://github.com/parallax/jsPDF — licenza MIT, (c) James Hall, yWorks GmbH
+Copiate così come sono dal registro npm (dist/html2canvas.min.js, dist/jspdf.umd.min.js). Non modificarle.
