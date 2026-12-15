@@ -1,0 +1,2 @@
+
+**Dal 15/12/2026 (Cucina 1.6.0, Preventivi 0.3.0):** la prova si apre con l'accesso della versione vera dello stesso computer (letto in sola lettura: chiave cifrata ed eventuale "Ricorda questo computer"). Niente chiave GitHub da reinserire: se la versione vera è ricordata la prova si apre da sola, altrimenti chiede la stessa password. In prova GitHub resta in sola lettura. Richiesta di Giovanni: prima doveva reinserire chiave e password a ogni prova.

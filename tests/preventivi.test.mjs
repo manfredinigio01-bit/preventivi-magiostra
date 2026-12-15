@@ -334,3 +334,24 @@ test('versione coerente', async () => {
   const v = (await leggiJSON((PERCORSO.includes('prova') ? 'prova/' : '') + 'version.json')).version;
   const app = await apriApp(browser, server.url); assert.equal(await app.pagina.evaluate(() => APP_VERSION), v); await app.ctx.close();
 });
+
+test('prova: si apre con l\'accesso dei Preventivi veri, senza chiave né password (dalla 0.3.0)', async () => {
+  const ctx = await browser.newContext({ serviceWorkers: 'block' });
+  await ctx.route('https://api.github.com/**', (r) => r.fulfill({ status: 404, body: '{}' }));
+  const vera = await ctx.newPage(); await vera.goto(server.url + '/index.html');
+  await vera.evaluate(async () => {
+    const salt = crypto.getRandomValues(new Uint8Array(16)); const k = await deriveKey('password-di-prova', salt, 1000);
+    await kvSet('vault', { v: 1, salt: b64(salt), iter: 1000, box: await seal(k, { token: 'github_pat_vero', repo: 'utente/archivio', nome: 'Mac' }) });
+    await kvSet('ricorda', { key: k, scade: Date.now() + 864e5 });
+  });
+  const prima = await vera.evaluate(async () => JSON.stringify([await kvGet('vault'), (await kvGet('ricorda')).scade]));
+  const prova = await ctx.newPage(); await prova.goto(server.url + '/prova/index.html'); await prova.waitForTimeout(800);
+  const r = await prova.evaluate(async () => ({ aperta: document.getElementById('lock').classList.contains('hidden'), token: CFG && CFG.token, vaultProva: await kvGet('vault'),
+    dbs: (await indexedDB.databases()).map((d) => d.name) }));
+  assert.equal(r.aperta, true, 'la prova chiede ancora la password');
+  assert.equal(r.token, 'github_pat_vero');
+  assert.equal(r.vaultProva, undefined);
+  assert.ok(!r.dbs.includes('cucina-magiostra'), 'mai aprire la banca dati della Cucina');
+  assert.equal(await vera.evaluate(async () => JSON.stringify([await kvGet('vault'), (await kvGet('ricorda')).scade])), prima);
+  await ctx.close();
+});
