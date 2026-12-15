@@ -317,8 +317,9 @@ test('dalla 0.3.0: allergeni dei piatti e scheda ingredienti e allergeni', async
     P.piatti[0].al = ['latte']; P.piatti[0].alOk = true; const segue = alDi(P.piatti[0]).k;
     sceltaStampa('allergeni');
     const h = document.querySelector('#antfoglio')?.innerHTML || ''; chiudiAnteprima();
+    sceltaStampa('cartellini'); const fc = document.querySelector('#antfoglio'); const cart = { n: fc.querySelectorAll('.cart').length, dv: fc.querySelectorAll('.cart.dv').length, euro: fc.innerHTML.includes('€'), testo: fc.innerText }; chiudiAnteprima();
     return { st, segue, lab: labK(), ingr: alDi(P.piatti[1]).ingr, avv: avvisi(P, calcPrev(P)).some((w) => /allergeni da verificare/.test(w[0])),
-      nVer: nAlVerifica(P), h, euro: h.includes('€') };
+      nVer: nAlVerifica(P), h, euro: h.includes('€'), cart };
   }, dati);
   assert.deepEqual(r.st, [['cucina', ['glutine', 'soia']], ['verifica', []], ['mano', ['sedano']], ['verifica', []]]);
   assert.deepEqual(r.segue, ['glutine', 'soia']);
@@ -327,6 +328,8 @@ test('dalla 0.3.0: allergeni dei piatti e scheda ingredienti e allergeni', async
   assert.ok(r.avv); assert.equal(r.nVer, 2);
   assert.match(r.h, /DA VERIFICARE/); assert.match(r.h, /Semi di sesamo/); assert.match(r.h, /1 celiaco/); assert.match(r.h, /dalla farina/);
   assert.equal(r.euro, false, 'nessun prezzo nella scheda allergeni');
+  assert.equal(r.cart.n, 4, 'un cartellino per piatto'); assert.equal(r.cart.dv, 2); assert.equal(r.cart.euro, false, 'nessun prezzo nei cartellini');
+  assert.match(r.cart.testo, /Olive a mano/); assert.match(r.cart.testo, /Olive, sedano/); assert.match(r.cart.testo, /Contiene: Glutine, Soia/);
   assert.deepEqual(app.errori, []); await app.ctx.close();
 });
 

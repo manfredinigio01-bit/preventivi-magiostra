@@ -142,3 +142,11 @@ body.ant-aperta{overflow:hidden}
 .foglio .dv,.foglio .alm tr.dv td{background:#fff3c4}
 .foglio .alert.dv{border-color:#b07a00}
 .foglio .alpi{margin:0 0 2mm;padding:1mm 1.5mm}
+.foglio .cartellini .crow{display:grid;grid-template-columns:1fr 1fr;gap:0;margin:0}
+.foglio .cart{border:.3mm dashed #888;min-height:62mm;padding:5mm 5mm 4mm;display:flex;flex-direction:column;gap:2mm;font:9.5pt/1.35 Arial,sans-serif;margin:0 -.15mm -.3mm 0}
+.foglio .cart .cn{font:700 15pt/1.15 Georgia,"Times New Roman",serif;color:#7a4b23;text-align:center;border-bottom:.3mm solid #c9b59b;padding-bottom:2mm}
+.foglio .cart .ci{flex:1}
+.foglio .cart .ca{font-size:9pt}
+.foglio .cart .cf{text-align:center}.foglio .cart .cf img{height:7mm;opacity:.85}
+.foglio .cart.dv{background:#fff3c4}
+.foglio .cnota{margin-top:4mm;color:#555}

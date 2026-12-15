@@ -18,7 +18,7 @@ function stampaOra(nome){ const t=document.title; document.title=nome;
 
 /* ANTEPRIMA MODIFICABILE: il foglio a grandezza vera; si clicca sul testo e si corregge.
    Le correzioni valgono solo per questa stampa o questo PDF: i dati del preventivo non cambiano. */
-const FOGLI={cliente:['Preventivo per il cliente',()=>stampaCliente()],cucina:['Foglio per la cucina',()=>stampaCucina()],gestione:['Foglio per noi (costi e margine)',()=>stampaGestione()],allergeni:['Scheda ingredienti e allergeni',()=>stampaAllergeni()]};
+const FOGLI={cliente:['Preventivo per il cliente',()=>stampaCliente()],cucina:['Foglio per la cucina',()=>stampaCucina()],gestione:['Foglio per noi (costi e margine)',()=>stampaGestione()],allergeni:['Scheda ingredienti e allergeni',()=>stampaAllergeni()],cartellini:['Cartellini per i vassoi',()=>stampaCartellini()]};
 let ANT_TIPO='';
 function sceltaStampa(t){ ANT_TIPO=t; STAMPA_MODO='anteprima'; FOGLI[t][1](); }
 function apriAnteprima(html,nome){

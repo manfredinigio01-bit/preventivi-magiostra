@@ -12,18 +12,21 @@ async function apriCache(){
   const c=await kvGet('cache'); try{ PV=c?sanitizePV(await unseal(KEY,c)):emptyPV(); }catch(e){ PV=emptyPV(); }
   const k=await kvGet('cucina'); try{ if(k){ const x=await unseal(KEY,k); S=sanitizeCuc(x.data); CUC_AT=x.at; reindex(); } }catch(e){ S=null; }
 }
-async function ricordaApri(vault){
-  const r=await kvGet('ricorda'); if(!r||!r.key||!(r.scade>now())){ if(r) await kvDel('ricorda'); return false; }
-  try{ CFG=await unseal(r.key,vault.box); KEY=r.key; }catch(e){ await kvDel('ricorda'); CFG=null; return false; }
+async function ricordaApri(vault,prestato){ // prestato = "ricorda" della versione vera (solo in prova): non si cancella mai da qui
+  const p=prestato!==undefined, r=p?prestato:await kvGet('ricorda'); if(!r||!r.key||!(r.scade>now())){ if(r&&!p) await kvDel('ricorda'); return false; }
+  try{ CFG=await unseal(r.key,vault.box); KEY=r.key; }catch(e){ if(!p) await kvDel('ricorda'); CFG=null; return false; }
   RICORDATO=true; await apriCache(); await start(); return true;
 }
 const REM=`<label class="row small rem"><input type="checkbox" id="rem"> <span><b>Ricorda questo computer per ${RICORDA_GG} giorni</b>: non chiede più la password. Solo sul tuo computer personale, mai sui PC del negozio.</span></label>`;
 async function showLock(){
-  const vault=await kvGet('vault');
+  let vault=await kvGet('vault');
+  // prova: si entra con l'accesso della versione vera (stessa chiave, stessa password; se è "ricordata" niente password)
+  const vero=PROVA?await kvGetVero('vault'):null;
+  if(vero){ vault=vero; if(await ricordaApri(vero,(await kvGetVero('ricorda'))||null)) return; }
   if(vault&&await ricordaApri(vault)) return;
   const box=$('#lockbox');
   if(vault){
-    box.innerHTML=`<img src="icons/icon-192.png" alt=""><h2>Preventivi La Magiostra</h2><p class="mut small">App protetta. Inserisci la password dei Preventivi.</p>
+    box.innerHTML=`<img src="icons/icon-192.png" alt=""><h2>Preventivi La Magiostra</h2><p class="mut small">App protetta. Inserisci la password dei Preventivi.${vero?' <b>Versione di prova: è la stessa password della versione vera</b>, la chiave GitHub non serve. Se lì hai scelto "Ricorda questo computer", la prova si apre da sola.':''}</p>
     <label class="f">Password<input class="i" id="pw" type="password" autocomplete="current-password"></label>${REM}
     <div class="row"><button class="b p" data-act="unlock">Apri</button></div><div id="lmsg"></div>
     <p class="small mut" style="margin-top:18px">Password dimenticata? Su questo computer si può solo <a href="#" data-act="reset">cancellare l'accesso</a> e ricollegarlo con la chiave GitHub: i preventivi restano al sicuro nell'archivio online.</p>`;
@@ -67,7 +70,7 @@ async function doUnlock(){
   const d=failDelay(); const last=+(localStorage.getItem(PFX+'prev_failt')||0);
   if(d&&now()-last<d*1000) return lmsg(`Troppi tentativi: riprova tra ${Math.ceil((d*1000-(now()-last))/1000)} secondi.`);
   const pw=$('#pw').value; if(!pw) return; lmsg('Apro…','good');
-  const v=await kvGet('vault');
+  const v=(PROVA&&await kvGetVero('vault'))||await kvGet('vault');
   try{ const k=await deriveKey(pw,unb64(v.salt),v.iter); CFG=await unseal(k,v.box); KEY=k; }
   catch(e){ localStorage.setItem(PFX+'prev_fail',String(+(localStorage.getItem(PFX+'prev_fail')||0)+1)); localStorage.setItem(PFX+'prev_failt',String(now())); return lmsg('Password sbagliata.'); }
   localStorage.removeItem(PFX+'prev_fail'); await ricordaSalva(); await apriCache(); await start();

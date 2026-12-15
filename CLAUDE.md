@@ -25,7 +25,7 @@ CSP: `script-src 'self'`, niente script inline né onclick, `connect-src` solo a
 - Menù sul preventivo (decisione di Giovanni, 3/12/2026): **niente gruppi automatici** (le categorie della Cucina servono solo a filtrare la ricerca). Ogni piatto ha un campo `g` "Gruppo" scritto a mano; i piatti escono nell'ordine della lista (frecce ↑ ↓), i gruppi nell'ordine in cui compaiono, quelli senza gruppo in un unico elenco senza titolo. "Togli tutti i gruppi".
 - Al cliente: solo menù e totale, oppure anche le voci (imprevisti e sconto distribuiti sulle voci). Mai costi o margine nella stampa per il cliente (c'è un test).
 
-## Allergeni (0.3.0, PROVA 15/12/2026)
+## Allergeni e cartellini (0.3.0, 15/12/2026, pubblicata subito su richiesta di Giovanni)
 - `js/allergeni.js` (dopo `calcolo`). Per ogni piatto `alDi(l)`: 1) ricetta della Cucina da cui viene il piatto (`src`, oppure archivio→`ricetta`; MAI la `rid` scelta solo per il costo) con allergeni confermati (`allergeniK`+`allergeniOk`, Cucina 1.6.0) → valgono quelli, anche se nel preventivo ne sono stati segnati altri; 2) segnati a mano nel preventivo (`l.al`, `l.alOk`, `l.ingr`) per i piatti senza ricetta; 3) "da verificare".
 - Menù: sotto ogni piatto la riga allergeni ("Segna allergeni…" / "Cambia"). Avviso nel riepilogo se ci sono piatti da verificare. Foglio cucina: allergeni sotto il nome del piatto.
 - Quarto foglio "Scheda ingredienti e allergeni" (`stampaAllergeni`): tabella piatti × 14 allergeni, ingredienti di ogni piatto (`ingTesto`: ordine di peso, basi e composti tra parentesi), allergie del cliente, nota tracce da `parametri.allergeniLab` della Cucina; righe da verificare in giallo. Niente prezzi (test).
@@ -59,7 +59,7 @@ Tre fogli (decisione di Giovanni, 3/12/2026): `stampaCliente()` (logo `icons/log
 - Ogni azione che aggiunge o toglie righe fa `commit(); render();`. Mai `outs()` prima di `render()`: aggiornava i totali di righe appena tolte, andava in errore e la ✕ sembrava non funzionare (bug della 0.1.x). `outs()` ora salta le righe che non esistono più.
 
 ## Versioni
-- 0.3.0 (PROVA 15/12/2026): allergeni dei piatti (dalla Cucina o segnati a mano) e scheda ingredienti e allergeni del catering.
+- 0.3.0 (15/12/2026): allergeni dei piatti (dalla Cucina o segnati a mano), scheda ingredienti e allergeni, cartellini per i vassoi (`stampaCartellini`: un rettangolo tratteggiato per piatto, 2 per riga, nome + ingredienti + allergeni). Le prove si aprono con l'accesso della versione vera.
 - 0.2.3 (3/12/2026, pubblicata direttamente): i nomi dei piatti nei preventivi seguono la Cucina; ricettario riletto quando si torna sull'app.
 - 0.2.2 (3/12/2026, pubblicata direttamente su richiesta di Giovanni): anteprima modificabile di ogni foglio, poi Stampa o Scarica PDF; PDF creato dall'app.
 - 0.2.1 (3/12/2026, pubblicata direttamente su richiesta di Giovanni senza passare dalla prova): menù senza gruppi automatici; gruppo scritto a mano per ogni piatto, frecce per l'ordine, "Togli tutti i gruppi"; preventivo cliente più compatto (logo 18 mm, spazi ridotti, menù su due colonne da 6 piatti, firme sempre insieme al piè di pagina): l'aperitivo da 6 piatti passa da 2 pagine a 1. Il corpo del testo resta 10,5 pt.

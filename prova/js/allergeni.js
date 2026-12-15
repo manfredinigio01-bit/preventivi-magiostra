@@ -25,7 +25,7 @@ function ingTesto(r,stack){
   return (r.righe||[]).filter(x=>x&&x.nome).slice().sort((a,b)=>peso(b)-peso(a)).map(x=>{
     if(x.ric){ const b=getR(x.ric); const n=String(b?b.nome:x.nome).replace(/^base:\s*/i,'').replace(/\s*\([^)]*\)/g,'').trim().toLowerCase();
       if(!b||stack.has(b.id)) return n; const st=new Set(stack); st.add(b.id); const sub=ingTesto(b,st); return n+(sub?' ('+sub+')':''); }
-    const i=x.ing?IMAP.get(x.ing):null; const n=String((i&&i.nomeEtichetta)||x.nome).toLowerCase();
+    const i=x.ing?IMAP.get(x.ing):null; const n=String((i&&i.nomeEtichetta)||x.nome).replace(/\s*\(semilavorato\)/gi,'').toLowerCase();
     return n+(i&&i.composizione?' ('+String(i.composizione).replace(/\*/g,'').replace(/\s+/g,' ').trim()+')':'');
   }).join(', ');
 }
@@ -72,4 +72,19 @@ function stampaAllergeni(){
   <div class="nobr"><h2>Tracce</h2>${lab.length?`<p>Tutti i piatti sono preparati nel nostro laboratorio, dove si lavorano anche: <b>${esc(alNomi(lab,true))}</b>. Non possiamo escludere la presenza di tracce di questi allergeni.</p>`:'<p class="dv"><b>DA VERIFICARE:</b> allergeni del laboratorio non indicati (app Cucina → Impostazioni → Allergeni presenti in laboratorio).</p>'}</div>
   <div class="pf">${esc(DITTA)}</div></div>`;
   stampaHTML(h,`Allergeni ${p.numero} ${p.cliente||''}`);
+}
+
+// CARTELLINI DA VASSOIO (richiesta di Giovanni 15/12): un rettangolo per piatto con nome, ingredienti e allergeni,
+// da ritagliare (bordo tratteggiato) e appoggiare accanto al vassoio. Due per riga, righe intere sulla stessa pagina.
+function stampaCartellini(){
+  const p=P, L=p.piatti.map(l=>[l,alDi(l)]), lab=labK();
+  const card=([l,a])=>{ const ing=a.ingr||''; const fs=ing.length>420?'7.5pt':ing.length>260?'8.5pt':'9.5pt';
+    return `<div class="cart ${a.stato==='verifica'?'dv':''}"><div class="cn">${esc(l.n)}</div>
+    <div class="ci" style="font-size:${fs}">${ing?esc(ing.charAt(0).toUpperCase()+ing.slice(1))+'.':'<i>Ingredienti da scrivere</i>'}</div>
+    <div class="ca">${a.stato==='verifica'?'<b>Allergeni: DA VERIFICARE</b>':a.k.length?`Contiene: <b>${esc(alNomi(a.k,true))}</b>`:'Senza allergeni tra i 14 di legge'}</div>
+    <div class="cf"><img src="icons/logo-scritta.png" alt="La Magiostra"></div></div>`; };
+  const righe=[]; for(let i=0;i<L.length;i+=2) righe.push(`<div class="crow nobr">${card(L[i])}${L[i+1]?card(L[i+1]):'<div></div>'}</div>`);
+  const h=`<div class="pv cartellini">${righe.join('')||'<p>Nessun piatto nel menù.</p>'}
+  ${lab.length?`<p class="small cnota">Nota per chi serve: in laboratorio si lavorano anche ${esc(alNomi(lab,true).toLowerCase())}; possibili tracce (vedi la scheda ingredienti e allergeni).</p>`:''}</div>`;
+  stampaHTML(h,`Cartellini ${p.numero} ${p.cliente||''}`);
 }
