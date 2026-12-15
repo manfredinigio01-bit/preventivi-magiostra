@@ -297,6 +297,39 @@ test('dalla 0.2.3: i nomi dei piatti seguono la Cucina (non nei preventivi fatti
   assert.deepEqual(app.errori, []); await app.ctx.close();
 });
 
+test('dalla 0.3.0: allergeni dei piatti e scheda ingredienti e allergeni', async (t) => {
+  const app = await apriApp(browser, server.url); const pg = app.pagina;
+  const v = await pg.evaluate(() => APP_VERSION); if (v.localeCompare('0.3.0', undefined, { numeric: true }) < 0) { t.skip('versione ' + v); return app.ctx.close(); }
+  const r = await pg.evaluate((d) => {
+    const c = JSON.parse(JSON.stringify(d));
+    c.parametri.allergeniLab = ['glutine', 'sesamo', 'veleno'];
+    const base = c.ricette.find((x) => x.id === 'r-base'); base.allergeniK = ['glutine', 'soia']; base.allergeniOk = 1; base.allergeni = 'dalla farina';
+    S = sanitizeCuc(c); reindex();
+    const riga = (x) => Object.assign({ c: 'Gastronomia', g: '', u: 'etto', p: '1.8', q: '100', rid: '', aid: '', cu: '', src: '' }, x);
+    P = sanitizeP({ id: 'pv-al', cliente: 'Prova allergeni', allergie: '1 celiaco', piatti: [
+      riga({ n: 'Impasto base', rid: 'r-base', src: 'r:r-base' }),           // confermato nella Cucina
+      riga({ n: 'Ricetta con base', src: 'r:r-composta' }),                   // ricetta non confermata
+      riga({ n: 'Olive a mano', al: ['sedano', 'sedano', 'boh'], alOk: true, ingr: 'olive, sedano' }), // segnato a mano
+      riga({ n: 'Torta misteriosa' })] });                                    // niente
+    PV = emptyPV(); PV.preventivi = [P];
+    const st = P.piatti.map((l) => [alDi(l).stato, alDi(l).k]);
+    // anche segnato a mano, un piatto con ricetta confermata segue la Cucina
+    P.piatti[0].al = ['latte']; P.piatti[0].alOk = true; const segue = alDi(P.piatti[0]).k;
+    sceltaStampa('allergeni');
+    const h = document.querySelector('#antfoglio')?.innerHTML || ''; chiudiAnteprima();
+    return { st, segue, lab: labK(), ingr: alDi(P.piatti[1]).ingr, avv: avvisi(P, calcPrev(P)).some((w) => /allergeni da verificare/.test(w[0])),
+      nVer: nAlVerifica(P), h, euro: h.includes('€') };
+  }, dati);
+  assert.deepEqual(r.st, [['cucina', ['glutine', 'soia']], ['verifica', []], ['mano', ['sedano']], ['verifica', []]]);
+  assert.deepEqual(r.segue, ['glutine', 'soia']);
+  assert.deepEqual(r.lab, ['glutine', 'sesamo']);
+  assert.match(r.ingr, /^impasto base \(/, 'la base esce con i suoi ingredienti tra parentesi');
+  assert.ok(r.avv); assert.equal(r.nVer, 2);
+  assert.match(r.h, /DA VERIFICARE/); assert.match(r.h, /Semi di sesamo/); assert.match(r.h, /1 celiaco/); assert.match(r.h, /dalla farina/);
+  assert.equal(r.euro, false, 'nessun prezzo nella scheda allergeni');
+  assert.deepEqual(app.errori, []); await app.ctx.close();
+});
+
 test('versione coerente', async () => {
   const v = (await leggiJSON((PERCORSO.includes('prova') ? 'prova/' : '') + 'version.json')).version;
   const app = await apriApp(browser, server.url); assert.equal(await app.pagina.evaluate(() => APP_VERSION), v); await app.ctx.close();

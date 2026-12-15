@@ -65,6 +65,7 @@ function avvisi(p,r){ const w=[], M=modo(p);
   if(!p.data) w.push(['Manca la data dell\'evento.',0]);
   if(M!=='si'&&!p.oraConsegna) w.push([`Manca l'${M==='ritiro'?'ora di ritiro':'ora di consegna'}.`,0]);
   if(!p.piatti.length) w.push(['Il menù è vuoto.',0]);
+  const nal=nAlVerifica(p); if(nal) w.push([`${nal} ${nal===1?'piatto ha':'piatti hanno'} gli allergeni da verificare: confermali nella Cucina o segnali nel menù ("Segna allergeni…") prima di stampare la scheda allergeni.`,1]);
   const np=p.piatti.filter(l=>!num(l.p)).length; if(np) w.push([np+(np===1?' piatto senza prezzo: vale':' piatti senza prezzo: valgono')+' 0 nel totale.',1]);
   if(r.nStima) w.push([`${r.nStima} piatti con costo stimato al ${n0(p.fc)}% del prezzo: nella Cucina manca la ricetta o il suo costo, quindi il lavoro di cucina non è contato. Il margine è meno sicuro.`,0]);
   if(r.nParz) w.push([`${r.nParz} piatti con costo incompleto: nella Cucina mancano i tempi, quindi il lavoro di cucina non è contato e il costo è più basso del vero.`,1]);

@@ -57,6 +57,9 @@ document.addEventListener('click',async e=>{
     case 'addstaff': P.staff.push({r:'Aiuto',n:'1',hp:'0',he:'4',c:IMP().costoOrario,p:IMP().prezzoServizio}); commit(); render(); return;
     case 'addstep': P.tempi.push({t:'Nuovo passaggio',d:'0',h:'0',ok:false}); commit(); render(); return;
     case 'print': return sceltaStampa(b.dataset.t);
+    case 'aldlg': return alDialog(i);
+    case 'alok': return alOk(i);
+    case 'alvia': return alVia(i);
     case 'antstampa': return antStampa();
     case 'antpdf': return antPDF();
     case 'antchiudi': return chiudiAnteprima();

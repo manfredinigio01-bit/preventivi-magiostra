@@ -131,3 +131,14 @@ body.ant-aperta{overflow:hidden}
   body>*:not(#print){display:none!important}
   #print{display:block!important}
 }
+/* allergeni (0.3.0) */
+.alr{margin-top:4px;font-size:12.5px;display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center}
+.algrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px 12px}
+.algrid label.chk{display:flex;gap:6px;align-items:center}
+.foglio .alm{font:7.5pt Arial,sans-serif;table-layout:fixed}
+.foglio .alm th{font-size:6.5pt;text-align:center;padding:1mm .5mm;vertical-align:bottom;hyphens:auto;word-break:break-word;border-bottom:.4mm solid #000}
+.foglio .alm td{text-align:center;padding:1mm .5mm;font-size:10pt;border:.2mm solid #ccc}
+.foglio .alm th.pi,.foglio .alm td.pi{text-align:left;width:52mm;font-size:8.5pt}
+.foglio .dv,.foglio .alm tr.dv td{background:#fff3c4}
+.foglio .alert.dv{border-color:#b07a00}
+.foglio .alpi{margin:0 0 2mm;padding:1mm 1.5mm}

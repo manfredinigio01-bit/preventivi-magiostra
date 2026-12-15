@@ -18,7 +18,7 @@ function stampaOra(nome){ const t=document.title; document.title=nome;
 
 /* ANTEPRIMA MODIFICABILE: il foglio a grandezza vera; si clicca sul testo e si corregge.
    Le correzioni valgono solo per questa stampa o questo PDF: i dati del preventivo non cambiano. */
-const FOGLI={cliente:['Preventivo per il cliente',()=>stampaCliente()],cucina:['Foglio per la cucina',()=>stampaCucina()],gestione:['Foglio per noi (costi e margine)',()=>stampaGestione()]};
+const FOGLI={cliente:['Preventivo per il cliente',()=>stampaCliente()],cucina:['Foglio per la cucina',()=>stampaCucina()],gestione:['Foglio per noi (costi e margine)',()=>stampaGestione()],allergeni:['Scheda ingredienti e allergeni',()=>stampaAllergeni()]};
 let ANT_TIPO='';
 function sceltaStampa(t){ ANT_TIPO=t; STAMPA_MODO='anteprima'; FOGLI[t][1](); }
 function apriAnteprima(html,nome){
@@ -109,7 +109,7 @@ function stampaCucina(){
   const p=P, r=calcPrev(p), M=modo(p);
   const h=`<div class="pv int"><div class="head"><b>La Magiostra · Foglio cucina</b><span>Preventivo ${esc(p.numero)} · ${esc(TIPI[p.tipo][0])}</span></div>
   <h1>${esc(p.cliente||'Senza cliente')}</h1>${datiEssenziali(p,r)}
-  <h2>Preparazioni</h2><table class="spunta"><tr><th>Fatto</th><th>Piatto</th><th class="n">Quantità</th><th>Note</th></tr>${p.piatti.map((l,i)=>`<tr><td class="box">☐</td><td>${esc(l.n)}</td><td class="n"><b>${prodTxt(l,r.pi[i])}</b></td><td class="nota-c"></td></tr>`).join('')||'<tr><td></td><td>Nessun piatto</td><td></td><td></td></tr>'}</table>
+  <h2>Preparazioni</h2><table class="spunta"><tr><th>Fatto</th><th>Piatto</th><th class="n">Quantità</th><th>Note</th></tr>${p.piatti.map((l,i)=>`<tr><td class="box">☐</td><td>${esc(l.n)}${(a=>a.stato==='verifica'?'<br><span class="small"><b>Allergeni da verificare</b></span>':a.k.length?`<br><span class="small">Allergeni: ${esc(alNomi(a.k))}</span>`:'')(alDi(l))}</td><td class="n"><b>${prodTxt(l,r.pi[i])}</b></td><td class="nota-c"></td></tr>`).join('')||'<tr><td></td><td>Nessun piatto</td><td></td><td></td></tr>'}</table>
   ${p.bevande.length?`<h2>Bevande</h2><table class="spunta">${p.bevande.map(l=>`<tr><td class="box">☐</td><td>${esc(l.n)}</td><td class="n">${esc(l.q)}</td><td class="nota-c"></td></tr>`).join('')}</table>`:''}
   ${p.attr.some(a=>a.porta)?`<h2>${M==='ritiro'?'Da preparare per il ritiro':'Da caricare'}</h2><table class="spunta">${p.attr.filter(a=>a.porta).map(a=>`<tr><td class="box">☐</td><td>${esc(a.n)}</td><td class="n">${n0(a.q)?esc(a.q):''}</td><td class="nota-c"></td></tr>`).join('')}</table>`:''}
   ${M==='si'&&p.staff.length?`<h2>Chi va</h2><p>${p.staff.map(s=>`${esc(s.n)} × ${esc(s.r)}`).join(' · ')}</p>`:''}
