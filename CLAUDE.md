@@ -69,3 +69,10 @@ Tre fogli (decisione di Giovanni, 3/12/2026): `stampaCliente()` (logo `icons/log
 - 0.1.2 (28/11/2026): id del manifest univoco (prima coincideva con la Cucina), service worker con `cache:'no-cache'` e "Aggiorna ora" che svuota la cache (la barra degli aggiornamenti non spariva).
 - 0.1.1 (28/11/2026): accesso separato dalla Cucina (niente più password della Cucina al primo avvio), Cambia password, Blocca ora.
 - 0.1.0 (28/11/2026): prima versione. Elenco preventivi, evento e tempi, menù dal ricettario della Cucina, bevande, personale, trasporto, attrezzatura, riepilogo con margine e avvisi, stampa per il cliente e scheda interna, testo da copiare.
+
+
+## Nuova grafica (PROVA, 16/12/2026)
+- Richiesta di Giovanni: app più moderne nello stile di lamagiostra.it, senza perdere funzioni. Solo CSS, in fondo a `stile.css` (blocco "NUOVA GRAFICA"), tutto dentro `@media screen`: stampa, PDF ed etichette (`.lbl`) non cambiano. Nessuna riga di JavaScript toccata (a parte la versione).
+- Fondo crema #faf7f1, titoli Georgia, schede arrotondate 18 px, pulsanti 12 px, menu a pillole. Da 1000 px il menu diventa una colonna fissa a sinistra (240 px, `body:has(>header.app:not(.hidden)){padding-left:240px}`); sotto resta in alto.
+- Colori: Cucina terracotta #9a4a2a, Etichette verde #25553a (era #5f7a50), Preventivi ardesia #3b5566 (era #2d4b6e). theme-color #f6f2ea.
+- Preventivi: tra 1000 e 1399 px lo scontrino a destra è nascosto e si usa la barra `.mini` in basso (prima i pulsanti finivano sotto lo scontrino: 2 test rossi). Corretto anche il pulsante "Margine" della barra in basso, bianco su bianco.
