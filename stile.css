@@ -143,10 +143,25 @@ body.ant-aperta{overflow:hidden}
 .foglio .alert.dv{border-color:#b07a00}
 .foglio .alpi{margin:0 0 2mm;padding:1mm 1.5mm}
 .foglio .cartellini .crow{display:grid;grid-template-columns:1fr 1fr;gap:0;margin:0}
-.foglio .cart{border:.3mm dashed #888;min-height:62mm;padding:5mm 5mm 4mm;display:flex;flex-direction:column;gap:2mm;font:9.5pt/1.35 Arial,sans-serif;margin:0 -.15mm -.3mm 0}
+.foglio .cart{border:.3mm dashed #888;min-height:48mm;padding:5mm 5mm 4mm;display:flex;flex-direction:column;gap:2mm;font:9.5pt/1.35 Arial,sans-serif;margin:0 -.15mm -.3mm 0}
 .foglio .cart .cn{font:700 15pt/1.15 Georgia,"Times New Roman",serif;color:#7a4b23;text-align:center;border-bottom:.3mm solid #c9b59b;padding-bottom:2mm}
-.foglio .cart .ci{flex:1}
-.foglio .cart .ca{font-size:9pt}
+.foglio .cart .ca{flex:1;font-size:12pt;line-height:1.3;text-align:center;display:flex;flex-direction:column;justify-content:center;gap:1mm}
+.foglio .cart .cal{font-size:8.5pt;text-transform:uppercase;letter-spacing:.08em;color:#666}
 .foglio .cart .cf{text-align:center}.foglio .cart .cf img{height:7mm;opacity:.85}
 .foglio .cart.dv{background:#fff3c4}
 .foglio .cnota{margin-top:4mm;color:#555}
+
+/* scheda ingredienti e allergeni nel formato SICIM (0.3.1) */
+.foglio .alsch{font:9.5pt/1.3 "DejaVu Sans",Arial,sans-serif}
+.foglio .alsch .ash{text-align:center;margin-bottom:3mm}
+.foglio .alsch .asd{color:#3d6b2a;font-weight:700;font-size:10pt}
+.foglio .alsch h1{font-size:17pt;margin:.5mm 0;font-family:inherit}
+.foglio .alsch .ass{color:#666;font-size:10.5pt}
+.foglio .alsch .asi{font-style:italic;color:#555;font-size:8.5pt;margin:0 0 3mm}
+.foglio .alsch .abox{border:.3mm solid #333;margin:0 0 4mm}
+.foglio .alsch .abt{background:#e6eedd;color:#3d6b2a;font-weight:700;font-size:11pt;padding:.6mm 1.5mm;border-bottom:.3mm solid #333}
+.foglio .alsch .abi{padding:.6mm 1.5mm}
+.foglio .alsch .aba{padding:.3mm 1.5mm .6mm;font-weight:700;border-top:.3mm solid #333}
+.foglio .alsch .abn{font-weight:400;font-size:8.5pt}
+.foglio .alsch .abox.dv .abt,.foglio .alsch .abox.dv{background:#fff3c4}
+.foglio .alsch .asf{margin-top:4mm;font-size:8.5pt}

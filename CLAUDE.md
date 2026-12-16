@@ -28,7 +28,7 @@ CSP: `script-src 'self'`, niente script inline né onclick, `connect-src` solo a
 ## Allergeni e cartellini (0.3.0, 15/12/2026, pubblicata subito su richiesta di Giovanni)
 - `js/allergeni.js` (dopo `calcolo`). Per ogni piatto `alDi(l)`: 1) ricetta della Cucina da cui viene il piatto (`src`, oppure archivio→`ricetta`; MAI la `rid` scelta solo per il costo) con allergeni confermati (`allergeniK`+`allergeniOk`, Cucina 1.6.0) → valgono quelli, anche se nel preventivo ne sono stati segnati altri; 2) segnati a mano nel preventivo (`l.al`, `l.alOk`, `l.ingr`) per i piatti senza ricetta; 3) "da verificare".
 - Menù: sotto ogni piatto la riga allergeni ("Segna allergeni…" / "Cambia"). Avviso nel riepilogo se ci sono piatti da verificare. Foglio cucina: allergeni sotto il nome del piatto.
-- Quarto foglio "Scheda ingredienti e allergeni" (`stampaAllergeni`): tabella piatti × 14 allergeni, ingredienti di ogni piatto (`ingTesto`: ordine di peso, basi e composti tra parentesi), allergie del cliente, nota tracce da `parametri.allergeniLab` della Cucina; righe da verificare in giallo. Niente prezzi (test).
+- Quarto foglio "Scheda ingredienti e allergeni" (`stampaAllergeni`, formato SICIM dalla 0.3.1; prima tabella piatti × 14 allergeni), ingredienti di ogni piatto (`ingTesto`: ordine di peso, basi e composti tra parentesi), allergie del cliente, nota tracce da `parametri.allergeniLab` della Cucina; righe da verificare in giallo. Niente prezzi (test).
 
 ## Sicurezza
 - Password all'apertura; token + copie locali cifrati AES-GCM 256, chiave PBKDF2-SHA256 600.000 iterazioni (IndexedDB `preventivi-magiostra`). Blocco dopo 30 minuti, "Ricorda questo computer per 30 giorni" come nella Cucina.
@@ -59,6 +59,7 @@ Tre fogli (decisione di Giovanni, 3/12/2026): `stampaCliente()` (logo `icons/log
 - Ogni azione che aggiunge o toglie righe fa `commit(); render();`. Mai `outs()` prima di `render()`: aggiornava i totali di righe appena tolte, andava in errore e la ✕ sembrava non funzionare (bug della 0.1.x). `outs()` ora salta le righe che non esistono più.
 
 ## Versioni
+- 0.3.1 (16/12/2026, pubblicata subito su richiesta di Giovanni): cartellini per i vassoi SOLO nome + allergeni (gli ingredienti stanno nella scheda); scheda ingredienti e allergeni nel formato della scheda SICIM (un riquadro per piatto, allergeni in MAIUSCOLO GRASSETTO dentro gli ingredienti con `alEvid`, riga "Allergeni: GLUTINE · SOIA", possibili tracce) al posto della tabella piatti × 14. Le parole di `alEvid` sono copiate dalla Cucina e servono solo a evidenziare: gli allergeni del piatto restano quelli confermati.
 - 0.3.0 (15/12/2026): allergeni dei piatti (dalla Cucina o segnati a mano), scheda ingredienti e allergeni, cartellini per i vassoi (`stampaCartellini`: un rettangolo tratteggiato per piatto, 2 per riga, nome + ingredienti + allergeni). Le prove si aprono con l'accesso della versione vera.
 - 0.2.3 (3/12/2026, pubblicata direttamente): i nomi dei piatti nei preventivi seguono la Cucina; ricettario riletto quando si torna sull'app.
 - 0.2.2 (3/12/2026, pubblicata direttamente su richiesta di Giovanni): anteprima modificabile di ogni foglio, poi Stampa o Scarica PDF; PDF creato dall'app.
