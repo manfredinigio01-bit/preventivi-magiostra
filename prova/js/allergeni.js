@@ -55,36 +55,62 @@ function alOk(i){ const l=P.piatti[i]; if(!l) return; l.al=AL_KEYS.filter(k=>doc
 function alVia(i){ const l=P.piatti[i]; if(!l) return; l.alOk=false; $('#dlg').close(); commit(); render(); }
 const nAlVerifica=p=>p.piatti.filter(l=>alDi(l).stato==='verifica').length;
 
-// SCHEDA INGREDIENTI E ALLERGENI: per il cliente, per chi serve e per la cucina. Niente prezzi.
+// SCHEDA INGREDIENTI E ALLERGENI (0.3.1, 16/12/2026: nel formato della scheda SICIM voluto da Giovanni).
+// Un riquadro per piatto: ingredienti con gli allergeni in MAIUSCOLO GRASSETTO, poi "Allergeni: GLUTINE · SOIA". Niente prezzi.
+// Parole degli allergeni ed esclusioni copiate dall'app Cucina (allergeni.js 1.6.0) — servono SOLO a evidenziare il testo:
+// gli allergeni del piatto restano quelli confermati (Cucina o segnati a mano).
+const AL_PAROLE={glutine:['grano duro','grano tenero','grano','farina tipo 00','farina tipo 0','farina tipo 1','farina tipo 2','farina 00','farina 0','farina 1','farina 2','farina integrale','frumento','segale','orzo','avena','farro','kamut','khorasan','spelta','glutine','seitan','semola','semolato','semolino','triticale','bulgur','couscous','cous cous','cuscus','pangrattato','pan grattato','pane grattugiato'],
+ crostacei:['crostacei','gambero','gamberi','gamberetti','scampi','scampo','aragosta','astice','granchio','granchi','mazzancolle'],uova:['uovo','uova','albume','albumi','tuorlo','tuorli','ovoprodotti'],
+ pesce:['pesce','acciuga','acciughe','alici','tonno','salmone','merluzzo','baccalà','sgombro','sardine','colatura di alici'],arachidi:['arachide','arachidi','noccioline'],
+ soia:['soia','soya','soja','tofu','tempeh','edamame','tamari','shoyu','miso'],
+ latte:['latte','lattosio','burro','panna','formaggio','formaggi','ricotta','mozzarella','parmigiano','grana padano','caseina','caseinato','siero di latte','yogurt','mascarpone','stracchino','crescenza','gorgonzola','pecorino','provola','scamorza'],
+ guscio:['frutta a guscio','mandorla','mandorle','nocciola','nocciole','noce','noci','anacardo','anacardi','pistacchio','pistacchi','noci pecan','pecan','macadamia','noci del brasile'],
+ sedano:['sedano rapa','sedano'],senape:['senape'],sesamo:['sesamo','tahina','tahin','gomasio'],
+ solfiti:['anidride solforosa','solfiti','solfito','metabisolfito','vino','vino rosso','vino bianco','aceto di vino','aceto balsamico','marsala'],lupini:['lupini','lupino'],
+ molluschi:['molluschi','cozze','vongole','calamari','calamaro','polpo','seppia','seppie','ostriche']};
+const AL_ESCLUSE=['latte di cocco','latte di riso','latte di soia','latte di mandorla','latte di mandorle','latte di avena','latte di nocciola','latte di nocciole','latte di anacardi','latte vegetale','latte di canapa','latte di miglio','latte di farro','burro di cacao','burro di karité','burro di arachidi','burro di mandorle','burro vegetale','burro di cocco','burro di nocciole','panna vegetale','panna di soia','panna di cocco','panna di riso','panna di avena','panna di mandorle','formaggio vegetale','formaggio vegano','formaggi vegetali','yogurt di soia','yogurt di soya','yogurt vegetale','yogurt di cocco','noce moscata','noce di cocco','noci di cocco','semola di riso','semola di mais','grano saraceno','farina di grano saraceno','burro di anacardi'];
+const reEsc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+const AL_RE_P=new RegExp('(?<!\\p{L})('+Object.values(AL_PAROLE).flat().sort((a,b)=>b.length-a.length).map(reEsc).join('|')+')(?!\\p{L})','giu');
+const AL_RE_X=new RegExp('(?<!\\p{L})('+AL_ESCLUSE.map(reEsc).join('|')+')(?!\\p{L})','giu');
+// testo degli ingredienti → HTML con gli allergeni in MAIUSCOLO GRASSETTO. Le frasi escluse proteggono la loro prima parola
+// ("latte di SOIA"); dopo "può contenere" (tracce) fino al punto non si evidenzia niente.
+function alEvid(t){
+  const s=String(t||''), prot=[]; let m;
+  AL_RE_X.lastIndex=0; while((m=AL_RE_X.exec(s))){ const ph=m[1].toLowerCase(); const fw=ph.startsWith('farina di grano saraceno')?'farina di grano':ph.startsWith('grano saraceno')?'grano':ph.split(' ')[0]; prot.push([m.index,m.index+fw.length]); }
+  const tr=/pu[òo] contenere[^.]*/gi; while((m=tr.exec(s))) prot.push([m.index,m.index+m[0].length]);
+  let out='', da=0; AL_RE_P.lastIndex=0;
+  while((m=AL_RE_P.exec(s))){ const a=m.index,b=a+m[1].length; if(prot.some(([x,y])=>a<y&&b>x)) continue; out+=esc(s.slice(da,a))+'<b>'+esc(m[1].toUpperCase())+'</b>'; da=b; }
+  return out+esc(s.slice(da));
+}
+const AL_CORTO={solfiti:'Solfiti',sesamo:'Sesamo'};
+const alMaiu=ks=>alOrd(ks).map(k=>(AL_CORTO[k]||AL_NOME[k]).toUpperCase()).join(' · ');
 function stampaAllergeni(){
-  const p=P, r=calcPrev(p), L=p.piatti.map(l=>[l,alDi(l)]), lab=labK(), nv=L.filter(([,a])=>a.stato==='verifica').length;
-  const ev=[TIPI[p.tipo][0],p.data?dLungo(p.data):'data da definire',p.ora?'ore '+p.ora:''].filter(Boolean).join(' · ');
-  const h=`<div class="pv int alsch"><div class="head"><b>La Magiostra · Ingredienti e allergeni</b><span>Preventivo ${esc(p.numero)} · preparata il ${new Date().toLocaleDateString('it-IT')}</span></div>
-  <h1>${esc(p.cliente||'Senza cliente')}</h1><p class="small">${esc(ev)}${p.luogo?' · '+esc(p.luogo):''} · ${r.T} ospiti</p>
-  ${nv?`<div class="alert dv">${nv===1?'1 piatto ha':nv+' piatti hanno'} gli allergeni DA VERIFICARE (righe in giallo): controllali prima di consegnare la scheda.</div>`:''}
+  const p=P, L=p.piatti.map(l=>[l,alDi(l)]), lab=labK(), nv=L.filter(([,a])=>a.stato==='verifica').length;
+  const tit=[TIPI[p.tipo]?TIPI[p.tipo][0]:'',p.data?dLungo(p.data):''].filter(Boolean).join(' · ');
+  const ing=t=>{ t=String(t||'').trim().replace(/\.+$/,''); return t?alEvid(t.charAt(0).toUpperCase()+t.slice(1))+'.':'<i>ingredienti da scrivere</i>'; };
+  const h=`<div class="pv alsch"><div class="ash"><div class="asd">La Magiostra</div><h1>${esc(p.cliente?'Catering '+p.cliente:'Catering')}</h1>
+  <div class="ass">Ingredienti e allergeni dei piatti${tit?' · '+esc(tit):''}</div></div>
+  <p class="asi">Gli allergeni (Reg. UE 1169/2011) sono scritti in MAIUSCOLO GRASSETTO dentro gli ingredienti.</p>
+  ${nv?`<div class="alert dv">${nv===1?'1 piatto ha':nv+' piatti hanno'} gli allergeni DA VERIFICARE (riquadri in giallo): controllali prima di consegnare la scheda.</div>`:''}
   ${p.allergie?`<div class="all si"><span>Allergie e richieste del cliente</span>${esc(p.allergie)}</div>`:''}
-  <h2>Allergeni nei piatti</h2>
-  <table class="alm"><tr><th class="pi">Piatto</th>${AL.map(([,n])=>`<th>${esc(n)}</th>`).join('')}</tr>
-  ${L.map(([l,a])=>`<tr class="${a.stato==='verifica'?'dv':''}"><td class="pi">${esc(l.n)}${a.stato==='verifica'?' <b>— DA VERIFICARE</b>':''}</td>${AL_KEYS.map(k=>`<td>${a.k.includes(k)?'●':''}</td>`).join('')}</tr>`).join('')||'<tr><td class="pi">Nessun piatto</td></tr>'}</table>
-  <p class="small">● = allergene contenuto nel piatto (Reg. UE 1169/2011, allegato II).</p>
-  <h2>Ingredienti dei piatti</h2>
-  ${L.map(([l,a])=>`<div class="nobr alpi ${a.stato==='verifica'?'dv':''}"><b>${esc(l.n)}</b>: ${a.ingr?esc(a.ingr):'<i>ingredienti da scrivere</i>'}.<br><span class="small">Contiene: ${a.stato==='verifica'?'<b>DA VERIFICARE</b>':a.k.length?`<b>${esc(alNomi(a.k,true))}</b>`:'nessuno dei 14 allergeni'}${a.nota?' — '+esc(a.nota):''}</span></div>`).join('')}
-  <div class="nobr"><h2>Tracce</h2>${lab.length?`<p>Tutti i piatti sono preparati nel nostro laboratorio, dove si lavorano anche: <b>${esc(alNomi(lab,true))}</b>. Non possiamo escludere la presenza di tracce di questi allergeni.</p>`:'<p class="dv"><b>DA VERIFICARE:</b> allergeni del laboratorio non indicati (app Cucina → Impostazioni → Allergeni presenti in laboratorio).</p>'}</div>
-  <div class="pf">${esc(DITTA)}</div></div>`;
-  stampaHTML(h,`Allergeni ${p.numero} ${p.cliente||''}`);
+  ${L.map(([l,a])=>`<div class="nobr abox ${a.stato==='verifica'?'dv':''}"><div class="abt">${esc(l.n)}</div>
+    <div class="abi"><b>Ingredienti:</b> ${ing(a.ingr)}</div>
+    <div class="aba">Allergeni: ${a.stato==='verifica'?'DA VERIFICARE':a.k.length?esc(alMaiu(a.k)):'nessuno dei 14 allergeni di legge'}${a.nota?`<span class="abn"> — ${esc(a.nota)}</span>`:''}</div></div>`).join('')||'<p>Nessun piatto nel menù.</p>'}
+  <div class="nobr asf">${lab.length?`<p><b>Possibili tracce:</b> nel laboratorio de La Magiostra si lavorano anche ${esc(lab.map(k=>(AL_LUNGO[k]).toUpperCase()).join(', '))}. Tutti i piatti possono contenerne tracce.</p>`:'<p class="dv"><b>DA VERIFICARE:</b> allergeni del laboratorio non indicati (app Cucina → Impostazioni → Allergeni presenti in laboratorio).</p>'}
+  <p class="asi">Per qualsiasi dubbio su ingredienti o allergeni rivolgersi al personale o contattare La Magiostra.</p></div></div>`;
+  stampaHTML(h,`Ingredienti e allergeni ${p.numero} ${p.cliente||''}`);
 }
 
-// CARTELLINI DA VASSOIO (richiesta di Giovanni 15/12): un rettangolo per piatto con nome, ingredienti e allergeni,
-// da ritagliare (bordo tratteggiato) e appoggiare accanto al vassoio. Due per riga, righe intere sulla stessa pagina.
+// CARTELLINI DA VASSOIO (15/12; dalla 0.3.1 solo nome e allergeni, gli ingredienti stanno nella scheda: richiesta di Giovanni 16/12).
+// Un rettangolo per piatto da ritagliare (bordo tratteggiato) e appoggiare accanto al vassoio. Due per riga.
 function stampaCartellini(){
   const p=P, L=p.piatti.map(l=>[l,alDi(l)]), lab=labK();
-  const card=([l,a])=>{ const ing=a.ingr||''; const fs=ing.length>420?'7.5pt':ing.length>260?'8.5pt':'9.5pt';
-    return `<div class="cart ${a.stato==='verifica'?'dv':''}"><div class="cn">${esc(l.n)}</div>
-    <div class="ci" style="font-size:${fs}">${ing?esc(ing.charAt(0).toUpperCase()+ing.slice(1))+'.':'<i>Ingredienti da scrivere</i>'}</div>
-    <div class="ca">${a.stato==='verifica'?'<b>Allergeni: DA VERIFICARE</b>':a.k.length?`Contiene: <b>${esc(alNomi(a.k,true))}</b>`:'Senza allergeni tra i 14 di legge'}</div>
-    <div class="cf"><img src="icons/logo-scritta.png" alt="La Magiostra"></div></div>`; };
+  const card=([l,a])=>`<div class="cart ${a.stato==='verifica'?'dv':''}"><div class="cn">${esc(l.n)}</div>
+    <div class="ca">${a.stato==='verifica'?'<span class="cal">Allergeni</span><b>DA VERIFICARE</b>':a.k.length?`<span class="cal">Allergeni</span><b>${esc(alNomi(a.k,true))}</b>`:'<span class="cal">Allergeni</span>Nessuno dei 14 allergeni di legge'}</div>
+    <div class="cf"><img src="icons/logo-scritta.png" alt="La Magiostra"></div></div>`;
   const righe=[]; for(let i=0;i<L.length;i+=2) righe.push(`<div class="crow nobr">${card(L[i])}${L[i+1]?card(L[i+1]):'<div></div>'}</div>`);
   const h=`<div class="pv cartellini">${righe.join('')||'<p>Nessun piatto nel menù.</p>'}
-  ${lab.length?`<p class="small cnota">Nota per chi serve: in laboratorio si lavorano anche ${esc(alNomi(lab,true).toLowerCase())}; possibili tracce (vedi la scheda ingredienti e allergeni).</p>`:''}</div>`;
+  ${lab.length?`<p class="small cnota">Nota per chi serve: in laboratorio si lavorano anche ${esc(alNomi(lab,true).toLowerCase())}; possibili tracce. Gli ingredienti sono nella scheda ingredienti e allergeni.</p>`:''}</div>`;
   stampaHTML(h,`Cartellini ${p.numero} ${p.cliente||''}`);
 }
+

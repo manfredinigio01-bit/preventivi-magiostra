@@ -326,10 +326,17 @@ test('dalla 0.3.0: allergeni dei piatti e scheda ingredienti e allergeni', async
   assert.deepEqual(r.lab, ['glutine', 'sesamo']);
   assert.match(r.ingr, /^impasto base \(/, 'la base esce con i suoi ingredienti tra parentesi');
   assert.ok(r.avv); assert.equal(r.nVer, 2);
-  assert.match(r.h, /DA VERIFICARE/); assert.match(r.h, /Semi di sesamo/); assert.match(r.h, /1 celiaco/); assert.match(r.h, /dalla farina/);
+  assert.match(r.h, /DA VERIFICARE/); assert.match(r.h, /Semi di sesamo/i); assert.match(r.h, /1 celiaco/); assert.match(r.h, /dalla farina/);
   assert.equal(r.euro, false, 'nessun prezzo nella scheda allergeni');
   assert.equal(r.cart.n, 4, 'un cartellino per piatto'); assert.equal(r.cart.dv, 2); assert.equal(r.cart.euro, false, 'nessun prezzo nei cartellini');
-  assert.match(r.cart.testo, /Olive a mano/); assert.match(r.cart.testo, /Olive, sedano/); assert.match(r.cart.testo, /Contiene: Glutine, Soia/);
+  assert.match(r.cart.testo, /Olive a mano/); assert.match(r.cart.testo, /Glutine, Soia/);
+  if (v.localeCompare('0.3.1', undefined, { numeric: true }) >= 0) {
+    // dalla 0.3.1 (Giovanni 16/12): cartellini solo nome + allergeni; scheda nel formato SICIM con gli allergeni in MAIUSCOLO GRASSETTO
+    assert.doesNotMatch(r.cart.testo, /olive, sedano/i, 'niente ingredienti nei cartellini');
+    assert.match(r.h, /<b>SEDANO<\/b>/); assert.match(r.h, /Allergeni: GLUTINE · SOIA/); assert.match(r.h, /SESAMO/);
+    const ev = await pg.evaluate(() => alEvid('farina 0, latte di soia, noce moscata, burro di karité, vino bianco. Può contenere tracce di soia e noci.'));
+    assert.equal(ev, '<b>FARINA 0</b>, latte di <b>SOIA</b>, noce moscata, burro di karité, <b>VINO BIANCO</b>. Può contenere tracce di soia e noci.');
+  }
   assert.deepEqual(app.errori, []); await app.ctx.close();
 });
 
