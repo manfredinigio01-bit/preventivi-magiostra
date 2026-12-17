@@ -365,3 +365,38 @@ test('prova: si apre con l\'accesso dei Preventivi veri, senza chiave né passwo
   assert.equal(await vera.evaluate(async () => JSON.stringify([await kvGet('vault'), (await kvGet('ricorda')).scade])), prima);
   await ctx.close();
 });
+
+test('dalla 0.5.0: piatti "in tutto" (es. 2 panettoni) e "a ospite" per una parte degli ospiti', async (t) => {
+  const app = await apriApp(browser, server.url); const pg = await entra(app);
+  const v = await pg.evaluate(() => APP_VERSION); if (v.localeCompare('0.5.0', undefined, { numeric: true }) < 0) { t.skip('versione ' + v); return app.ctx.close(); }
+  // conti: 40 ospiti + 4 bambini (= 42 porzioni). Panettone 2 pz in tutto a 30 €; dolce 1 porz. a ospite solo per 10 persone a 5 €;
+  // farinata 100 g a ospite per tutti a 2 €/etto; vecchie righe senza m/pers valgono "a ospite per tutti"
+  const r = await pg.evaluate(() => { const p = nuovo(); p.ospiti = '40'; p.bambini = '4'; p.piatti = [
+    { n: 'Panettone', c: 'Dolci', u: 'pz', p: '30', q: '2', m: 'tot', pers: '' },
+    { n: 'Dolce', c: 'Dolci', u: 'porz', p: '5', q: '1', m: '', pers: '10' },
+    { n: 'Farinata', c: 'Gastronomia', u: 'etto', p: '2', q: '100', rid: '', aid: '', cu: '' },
+    { n: 'Torta salata', c: 'Gastronomia', u: 'etto', p: '2', q: '500', m: 'tot' }].map((l) => sanitizeP({ piatti: [l] }).piatti[0]);
+    const x = calcPrev(p); return { lordo: x.pi.map((y) => y.lordo), prod: p.piatti.map((l, i) => prodTxt(l, x.pi[i])), m: p.piatti.map((l) => l.m), gOsp: x.gOsp }; });
+  assert.deepEqual(r.m, ['tot', '', '', 'tot']);
+  vicino(r.lordo[0], 60, 'panettone 2 × 30'); vicino(r.lordo[1], 50, 'dolce 10 persone × 5'); vicino(r.lordo[2], 42 * 2, 'farinata 42 etti × 2'); vicino(r.lordo[3], 10, 'torta 500 g in tutto = 5 etti × 2');
+  assert.deepEqual(r.prod, ['2 pz', '10 porz.', '4,2 kg', '0,5 kg']);
+  assert.equal(r.gOsp, Math.round(4700 / 42));
+  // schermata: passo da "a ospite" a "in tutto" e la quantità totale resta la stessa; cambio unità
+  await pg.click('[data-act=new] >> nth=0'); await pg.fill('[data-f=ospiti]', '20'); await pg.click('[data-tab=menu]');
+  await pg.click('[data-act=custom]'); await pg.fill('[data-l="piatti.0.p"]', '30');
+  await pg.selectOption('[data-l="piatti.0.u"]', 'pz'); await pg.waitForTimeout(100);
+  assert.equal(await pg.evaluate(() => P.piatti[0].u), 'pz');
+  await pg.fill('[data-l="piatti.0.pers"]', '10'); await pg.locator('[data-l="piatti.0.pers"]').blur(); await pg.waitForTimeout(100);
+  assert.equal(await pg.evaluate(() => calcPrev(P).pi[0].lordo), 300);
+  await pg.selectOption('[data-l="piatti.0.m"]', 'tot'); await pg.waitForTimeout(100);
+  assert.deepEqual(await pg.evaluate(() => [P.piatti[0].m, P.piatti[0].q, calcPrev(P).pi[0].lordo]), ['tot', '10', 300]);
+  assert.equal(await pg.locator('[data-l="piatti.0.pers"]').count(), 0, 'con "in tutto" non serve il numero di persone');
+  await pg.fill('[data-l="piatti.0.q"]', '2'); await pg.waitForTimeout(100);
+  assert.equal(await pg.evaluate(() => calcPrev(P).tot > 0 && calcPrev(P).pi[0].lordo), 60);
+  await pg.selectOption('[data-l="piatti.0.m"]', ''); await pg.waitForTimeout(100);
+  assert.deepEqual(await pg.evaluate(() => [P.piatti[0].m, P.piatti[0].q]), ['', '0.2']);
+  // "Riapplica porzioni standard" non tocca i piatti in tutto
+  await pg.selectOption('[data-l="piatti.0.m"]', 'tot'); await pg.click('[data-act=std]'); await pg.waitForTimeout(100);
+  assert.equal(await pg.evaluate(() => P.piatti[0].q), '2');
+  assert.deepEqual(app.errori, []); await app.ctx.close();
+});

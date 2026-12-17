@@ -46,7 +46,11 @@ function costoBadge(l,x){
 }
 function ricSel(l,i){ const R=ricetteConCosto(); return `<select class="i ric" data-l="piatti.${i}.rid" aria-label="Ricetta per il costo"><option value="">Costo: stima ${esc(n0(P.fc))}% del prezzo</option>${R.map(r=>`<option value="${esc(r.id)}" ${l.rid===r.id?'selected':''}>Costo da: ${esc(r.nome)}</option>`).join('')}${l.rid&&!R.some(r=>r.id===l.rid)&&getR(l.rid)?`<option value="${esc(l.rid)}" selected>Costo da: ${esc(getR(l.rid).nome)} (incompleto)</option>`:''}</select>`; }
 
-V.menu=()=>{ const r=calcPrev(P); return `<div class="card"><h2>Scegli i piatti</h2><p class="mut small">Dal ricettario della Cucina, con i <b>prezzi al banco</b> (IVA inclusa). Il prezzo si può cambiare per questo preventivo; il costo arriva dal food cost della ricetta.</p>
+// quantità di un piatto: quanto, in che unità, a ospite o in tutto, per quante persone (dalla 0.5.0)
+function qtaCell(l,i,r){ const sel=(k,o,lab)=>`<select class="i qs" data-l="piatti.${i}.${k}" aria-label="${lab}">${o.map(([v,t])=>`<option value="${v}" ${(l[k]||'')===v?'selected':''}>${t}</option>`).join('')}</select>`;
+  return `<span class="row nw">${cell('piatti',i,'q','number','s','Quantità')}${sel('u',[['pz','pz'],['porz','porz.'],['etto','g']],'Unità')}${sel('m',[['','a ospite'],['tot','in tutto']],'Come si conta')}</span>
+  ${l.m==='tot'?'':`<label class="row nw tiny mut small">per <input class="i s pe" type="text" inputmode="numeric" data-l="piatti.${i}.pers" value="${esc(l.pers||'')}" placeholder="tutti" aria-label="Per quante persone"> persone <span>${l.pers===''||num(l.pers)==null?`(tutti: ${fmt(r.N)})`:''}</span></label>`}`; }
+V.menu=()=>{ const r=calcPrev(P); return `<div class="card"><h2>Scegli i piatti</h2><p class="mut small">Dal ricettario della Cucina, con i <b>prezzi al banco</b> (IVA inclusa). Il prezzo si può cambiare per questo preventivo; il costo arriva dal food cost della ricetta. Ogni piatto si conta <b>a ospite</b> (per tutti gli ospiti o solo per alcune persone) oppure <b>in tutto</b> (es. 2 panettoni interi).</p>
   <input class="i" type="search" id="q" placeholder="Cerca un piatto: farinata, lasagne, torta…" value="${esc(Q)}" aria-label="Cerca piatto">
   <div class="chips">${CATS.map(c=>`<button class="chip ${CF===c?'on':''}" data-act="cf" data-c="${esc(c)}">${c==='tutte'?'Tutte':esc(c.split(',')[0])}</button>`).join('')}</div>
   <div class="res" id="res"></div><div class="row top"><button class="b" data-act="custom">+ Piatto fuori archivio</button><button class="b" data-act="std">Riapplica porzioni standard</button></div></div>
@@ -54,7 +58,7 @@ V.menu=()=>{ const r=calcPrev(P); return `<div class="card"><h2>Scegli i piatti<
   <datalist id="gruppi">${[...new Set(P.piatti.map(l=>(l.g||'').trim()).filter(Boolean))].map(g=>`<option value="${esc(g)}">`).join('')}</datalist>
   <table class="stack"><thead><tr><th>Piatto</th><th>Quantità</th><th>Prezzo</th><th class="n">Da preparare</th><th class="n">Importo</th><th></th></tr></thead><tbody>
   ${P.piatti.map((l,i)=>`<tr><td>${l.src?`<b>${esc(l.n)}</b>`:cell('piatti',i,'n','text','m','Piatto')}<div class="row tiny"><input class="i gr" type="text" list="gruppi" data-l="piatti.${i}.g" value="${esc(l.g||'')}" placeholder="Gruppo (facoltativo)" aria-label="Gruppo">${costoBadge(l,r.pi[i])}</div>${ricSel(l,i)}${alBadge(l,i)}</td>
-  <td>${cell('piatti',i,'q','number','s','Quantità')} <span class="mut small">${UL[l.u]}</span></td><td>${cell('piatti',i,'p','number','s','Prezzo')} <span class="mut small">${UP[l.u]}</span></td>
+  <td>${qtaCell(l,i,r)}</td><td>${cell('piatti',i,'p','number','s','Prezzo')} <span class="mut small">${UP[l.u]}</span></td>
   <td class="n" data-o="pd.${i}"></td><td class="n" data-o="pi.${i}"></td><td><span class="row nw"><button class="b sm x" data-act="su" data-i="${i}" ${i?'':'disabled'} aria-label="Sposta su" title="Sposta su">↑</button><button class="b sm x" data-act="giu" data-i="${i}" ${i<P.piatti.length-1?'':'disabled'} aria-label="Sposta giù" title="Sposta giù">↓</button>${delB('piatti',i)}</span></td></tr>`).join('')}
   </tbody></table><p class="mut small" data-o="gosp"></p>`:`<p class="mut">Ancora nessun piatto: cercalo qui sopra e premi +.</p>`}</div>
   <div class="card"><h2>Bevande</h2><div class="chips">${IMP().bevande.map((b,i)=>`<button class="chip" data-act="bev" data-i="${i}">+ ${esc(b.n)}</button>`).join('')}<button class="chip" data-act="bev" data-i="-1">+ Altra</button></div>
@@ -110,7 +114,7 @@ function outs(){ if(!P) return; const r=calcPrev(P);
     if(k==='pd') v=prodTxt(P.piatti[i],r.pi[i]); else if(k==='pi') v=eur(r.pi[i].lordo); else if(k==='bv') v=eur(r.bv[i].p);
     else if(k==='sf') v=eur(r.sf[i].p); else if(k==='at') v=eur(r.at[i].p); else if(k==='tq') v=quando(P.tempi[i],P);
     else if(k==='trv') v=eur(r.tr)+' ('+fmt(r.kmTot)+' km)';
-    else if(k==='gosp') v=`A ospite: ${r.gOsp} g di piatti a peso + ${r.pzOsp} pezzi o porzioni. Cibo: ${eur(r.cibo.lordo)} IVA inclusa.`;
+    else if(k==='gosp') v=`In media a ospite: ${r.gOsp} g di piatti a peso + ${fmt(r.pzOsp)} pezzi o porzioni. Cibo: ${eur(r.cibo.lordo)} IVA inclusa.`;
     if(e.tagName==='INPUT') e.value=v; else e.textContent=v; });
   ticket();
 }
