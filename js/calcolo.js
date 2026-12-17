@@ -3,6 +3,8 @@
 // grammi a ospite per una cena servita; buffet, catering ed eventi ne usano una parte (TIPI[tipo][1])
 const GR={'Primi e piatti di cereali':120,'Secondi':120,'Contorni, insalate e antipasti':100,'Zuppe, vellutate e legumi':250,'Torte salate, strudel e farinate':100,'Pizze e focacce':80,'Panini e street food':150,'Dolci':80,'Gastronomia':100};
 const UL={etto:'g a ospite',pz:'pz a ospite',porz:'porz. a ospite'};
+const UN={etto:'g',pz:'pz',porz:'porz.'}; // unità della quantità scritta
+const UNOME={pz:'al pezzo',porz:'a porzione',etto:'all\'etto'};
 const UP={etto:'€/etto',pz:'€/pz',porz:'€/porz.'};
 // valori di partenza delle Impostazioni (poi Giovanni li cambia nella scheda Impostazioni)
 const BEV=[['Acqua naturale/frizzante 1,5 l',.5,.35,1.5],['Vino (bottiglia)',.34,7,16],['Bibite e succhi',.5,.8,2.5],['Birra artigianale',.5,1.8,4],['Caffè',1,.25,1.2],['Tisane e infusi',.3,.2,1]];
@@ -29,20 +31,24 @@ function nuovo(){
     fc:I.fc,impr:I.impr,sconto:'0',iva:I.iva,obiettivo:I.obiettivo,dettaglio:'totale',condizioni:I.condizioni,tempi:tempiDi('si')});
 }
 function stdQ(l,p){ const k=(TIPI[p.tipo]||TIPI.cena)[1]; return l.u==='etto'?String(Math.round((GR[l.c]||100)*k/10)*10):'1'; }
-function lineaDa(it,p){ const l={n:it.n,c:it.cat,src:it.key,u:it.u,p:it.p!=null?String(Math.round(it.p*100)/100):'',rid:it.rid,aid:it.aid,cu:''}; l.q=stdQ(l,p); return l; }
+function lineaDa(it,p){ const l={n:it.n,c:it.cat,src:it.key,u:it.u,p:it.p!=null?String(Math.round(it.p*100)/100):'',rid:it.rid,aid:it.aid,cu:'',m:'',pers:''}; l.q=stdQ(l,p); return l; }
+// dalla 0.5.0: ogni piatto si conta "a ospite" (m vuoto: quantità × persone) oppure "in tutto" (m='tot': quantità totale, es. 2 panettoni)
+// pers = per quante persone vale il piatto "a ospite"; vuoto = tutti gli ospiti della scheda Evento (bambini a mezza porzione)
+const persDi=(l,N)=>{ const x=num(l.pers); return x!=null&&x>=0?x:N; };
+const unitaDi=(l,N)=>{ const k=l.m==='tot'?1:persDi(l,N); return l.u==='etto'?n0(l.q)*k/100:n0(l.q)*k; }; // etti, pezzi o porzioni
 const teste=p=>n0(p.ospiti)+n0(p.bambini);
 
 function calcPrev(p){
   const iva=n0(p.iva)/100,fc=n0(p.fc)/100,N=n0(p.ospiti)+n0(p.bambini)*.5, M=modo(p);
   const pi=p.piatti.map(l=>{
-    const u=l.u==='etto'?n0(l.q)*N/100:n0(l.q)*N; // unità vendute: etti, pezzi o porzioni
+    const u=unitaDi(l,N); // unità vendute: etti, pezzi o porzioni
     const lordo=u*n0(l.p), netto=lordo/(1+iva);
     const cr=costoRicetta(l.rid,l.u); const man=num(l.cu);
     let costo,fonte;
     if(man!=null){ costo=u*man; fonte='a mano'; }
     else if(cr&&cr.v!=null){ costo=u*cr.v; fonte=cr.stato==='OK'?'cucina':'parziale'; }
     else { costo=netto*fc; fonte='stima'; }
-    const prod=l.u==='etto'?n0(l.q)*N/1000:n0(l.q)*N;
+    const prod=l.u==='etto'?u/10:u;
     return {u,lordo,netto,costo,fonte,stato:cr&&cr.stato,prod};
   });
   const bv=p.bevande.map(l=>({c:n0(l.q)*n0(l.c),p:n0(l.q)*n0(l.p)}));
@@ -56,7 +62,8 @@ function calcPrev(p){
   const base=cibo.p+bev.p+pers.p+att.p+tr, impr=base*n0(p.impr)/100, sc=(base+impr)*n0(p.sconto)/100;
   const imp=base+impr-sc, ivaE=imp*iva, tot=imp+ivaE;
   const costi=cibo.c+bev.c+pers.c+att.c+tr, mg=imp-costi, mgp=imp>0?mg/imp*100:0, T=teste(p);
-  const gOsp=Sm(p.piatti.filter(l=>l.u==='etto').map(l=>n0(l.q))), pzOsp=Sm(p.piatti.filter(l=>l.u!=='etto').map(l=>n0(l.q)));
+  // a ospite in media, contando anche i piatti "in tutto" e quelli solo per una parte degli ospiti
+  const gOsp=N>0?Math.round(Sm(pi.filter((x,i)=>p.piatti[i].u==='etto').map(x=>x.u))*100/N):0, pzOsp=N>0?Math.round(Sm(pi.filter((x,i)=>p.piatti[i].u!=='etto').map(x=>x.u))/N*10)/10:0;
   const nStima=pi.filter(x=>x.fonte==='stima').length, nParz=pi.filter(x=>x.fonte==='parziale').length;
   return {pi,bv,sf,at,kmTot,tr,cibo,bev,pers,att,base,impr,sc,imp,ivaE,tot,costi,mg,mgp,T,N,pp:T>0?tot/T:0,gOsp,pzOsp,nStima,nParz,k:base>0?(imp/base):1};
 }
@@ -70,7 +77,7 @@ function avvisi(p,r){ const w=[], M=modo(p);
   if(r.nStima) w.push([`${r.nStima} piatti con costo stimato al ${n0(p.fc)}% del prezzo: nella Cucina manca la ricetta o il suo costo, quindi il lavoro di cucina non è contato. Il margine è meno sicuro.`,0]);
   if(r.nParz) w.push([`${r.nParz} piatti con costo incompleto: nella Cucina mancano i tempi, quindi il lavoro di cucina non è contato e il costo è più basso del vero.`,1]);
   if(r.imp>0&&r.mgp<n0(p.obiettivo)) w.push([`Margine ${pct(r.mgp)}: sotto il tuo obiettivo del ${n0(p.obiettivo)}%.`,1]);
-  if(r.gOsp&&(r.gOsp<300||r.gOsp>900)) w.push([`Piatti a peso: ${r.gOsp} g a ospite (più ${r.pzOsp} pezzi o porzioni). Controlla che non sia troppo poco o troppo.`,0]);
+  if(r.gOsp&&(r.gOsp<300||r.gOsp>900)) w.push([`Piatti a peso: ${r.gOsp} g a ospite (più ${fmt(r.pzOsp)} pezzi o porzioni). Controlla che non sia troppo poco o troppo.`,0]);
   if(M!=='si'&&p.staff.some(s=>n0(s.he))) w.push([`${M==='ritiro'?'Ritiro in bottega':'Solo consegna'}: le ore "all'evento" non vengono contate.`,0]);
   return w;
 }

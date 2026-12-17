@@ -242,3 +242,7 @@ body.ant-aperta{overflow:hidden}
   /* il pulsante "Margine" della barra in basso era bianco su bianco (testo ereditato dalla barra) */
   .mini .b{color:var(--ink);background:#fff}
 }
+
+/* 0.5.0: quantità dei piatti (unità, a ospite / in tutto, per quante persone) */
+select.qs{min-height:34px;padding:4px 6px;font-size:13px;width:auto}
+input.pe{width:64px}
