@@ -21,7 +21,7 @@ document.addEventListener('input',e=>{ const t=e.target;
 });
 document.addEventListener('change',e=>{ const t=e.target;
   if(t.dataset.f==='presenti'&&P){ // tempistiche: se non le hai toccate, prendono quelle della nuova modalità
-    const prima=Object.keys(TEMPI).find(m=>JSON.stringify(P.tempi)===JSON.stringify(tempiDi(m))); if(prima&&prima!==t.value){ P.tempi=tempiDi(t.value); commit(); } }
+    const prima=P.tempi.length?Object.keys(TEMPI).find(m=>JSON.stringify(P.tempi)===JSON.stringify(tempiDi(m))):null; if(prima&&prima!==t.value){ P.tempi=tempiDi(t.value); commit(); } }
   if(!P) return;
   // cambi che modificano le schermate: si ridisegnano quando il campo è stato lasciato
   if(t.dataset.f==='presenti'||t.dataset.f==='tipo'||(t.dataset.l&&/\.(rid|pers)$/.test(t.dataset.l))||(TAB==='riepilogo'&&(t.dataset.f||t.dataset.l))) render();
@@ -62,6 +62,7 @@ document.addEventListener('click',async e=>{
     case 'att': { const x=IMP().attrezzatura[i]||{n:'Materiale',f:'nostra',c:'0',p:'0'}; P.attr.push({n:x.n,f:x.f,q:String(x.f==='usa e getta'?teste(P):1),c:x.c,p:x.p,porta:true}); commit(); render(); return; }
     case 'qn': P.attr[i].q=String(teste(P)); commit(); render(); return;
     case 'addstaff': P.staff.push({r:'Aiuto',n:'1',hp:'0',he:'4',c:IMP().costoOrario,p:IMP().prezzoServizio}); commit(); render(); return;
+    case 'svuotatempi': P.tempi=[]; commit(); render(); return;
     case 'addstep': P.tempi.push({t:'Nuovo passaggio',d:'0',h:'0',ok:false}); commit(); render(); return;
     case 'print': return sceltaStampa(b.dataset.t);
     case 'aldlg': return alDialog(i);

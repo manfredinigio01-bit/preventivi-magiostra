@@ -33,10 +33,10 @@ V.evento=()=>`<div class="card"><h2>Dati dell'evento <span class="mut small">· 
   ${inp('ospiti','Ospiti adulti','number')}${inp('bambini','Bambini (mezza porzione)','number')}${modo(P)==='ritiro'?'':inp('km','Distanza in km (sola andata)','number')}
   <label class="f">Stato<select class="i" data-f="stato">${STATI.map(s=>`<option ${P.stato===s?'selected':''}>${s}</option>`).join('')}</select></label>
   <label class="f w2">Allergie, intolleranze e richieste speciali<textarea class="i" data-f="allergie" placeholder="es. 2 celiaci, 1 allergia alla frutta a guscio, tavolo bambini">${esc(P.allergie)}</textarea></label></div></div>
-  <div class="card"><h2>Tempistiche</h2><p class="mut small">Giorni e ore rispetto a ${modo(P)==='si'?'data e ora di inizio':modo(P)==='ritiro'?'data e ora del ritiro':'data e ora della consegna'} (−1 = il giorno prima). La ✕ toglie il passaggio.</p>
+  <div class="card"><h2>Tempistiche</h2>${P.tempi.length?`<p class="mut small">Giorni e ore rispetto a ${modo(P)==='si'?'data e ora di inizio':modo(P)==='ritiro'?'data e ora del ritiro':'data e ora della consegna'} (−1 = il giorno prima). La ✕ toglie il passaggio.</p>
   <table class="stack"><thead><tr><th>Fatto</th><th>Passaggio</th><th>Giorni</th><th>Ore</th><th>Quando</th><th></th></tr></thead><tbody>
   ${P.tempi.map((t,i)=>`<tr><td><input type="checkbox" class="ck" data-l="tempi.${i}.ok" ${t.ok?'checked':''} aria-label="Fatto"></td><td>${cell('tempi',i,'t','text','m','Passaggio')}</td><td>${cell('tempi',i,'d','number','s','Giorni')}</td><td>${cell('tempi',i,'h','number','s','Ore')}</td><td class="n" data-o="tq.${i}"></td><td>${delB('tempi',i)}</td></tr>`).join('')}
-  </tbody></table><div class="row top"><button class="b" data-act="addstep">+ Passaggio</button></div></div>`;
+  </tbody></table>`:'<p class="mut small">Nessun passaggio. Se ti serve, aggiungilo con il pulsante qui sotto.</p>'}<div class="row top"><button class="b" data-act="addstep">+ Passaggio</button>${P.tempi.length>1?'<button class="b" data-act="svuotatempi">Togli tutti i passaggi</button>':''}</div></div>`;
 
 function costoBadge(l,x){
   if(x.fonte==='cucina') return '<span class="chip ok" title="Food cost della ricetta nella Cucina">costo Cucina</span>';

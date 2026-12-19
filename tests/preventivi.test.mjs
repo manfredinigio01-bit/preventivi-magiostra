@@ -175,6 +175,8 @@ test('dalla 0.2.0: la ✕ toglie la riga giusta (piatti, bevande, tempi) anche c
   const app = await apriApp(browser, server.url); const pg = await entra(app);
   if (!(await da020(pg, t))) return app.ctx.close();
   await pg.click('[data-act=new] >> nth=0'); await pg.fill('[data-f=data]', '2027-01-15');
+  // dalla 0.6.2 i preventivi nuovi non hanno passaggi: si aggiungono a mano
+  if (!(await pg.evaluate(() => P.tempi.length))) { for (let k = 0; k < 3; k++) await pg.click('[data-act=addstep]'); await pg.evaluate(() => P.tempi.forEach((x, i) => { x.t = 'Passo ' + i; })); }
   const prima = await pg.evaluate(() => P.tempi.map((x) => x.t));
   await pg.click('[data-act=del][data-arr=tempi] >> nth=1'); await pg.waitForTimeout(150);
   assert.deepEqual(await pg.evaluate(() => P.tempi.map((x) => x.t)), prima.filter((_, i) => i !== 1));
@@ -365,6 +367,20 @@ test('dalla 0.6.0: menù da tavola A5 su fondo beige, 2 per foglio, niente prezz
     const p = await pg.evaluate(() => [nomePortata('Antipasti', 1), nomePortata('antipasto', 3), nomePortata('Primi', 1), nomePortata('Secondo', 2), nomePortata('Dolci', 1), nomePortata('Dolce', 2), nomePortata('Aperitivo', 1)]);
     assert.deepEqual(p, ['Antipasto', 'Antipasti', 'Primo', 'Secondi', 'Dolce', 'Dolci', 'Aperitivo']);
     assert.match(r.testo, /ANTIPASTO\n/i); assert.match(r.testo, /BEVANDA\n/i);
+  }
+  if (v.localeCompare('0.6.2', undefined, { numeric: true }) >= 0) {
+    // dalla 0.6.2 (Giovanni 19/12): portate automatiche per i piatti senza gruppo, in ordine classico; il gruppo scritto a mano vince
+    const q = await pg.evaluate(() => {
+      const riga = (n, g = '', c = 'Gastronomia') => ({ n, g, c, u: 'porz', p: '1', q: '1' });
+      P = sanitizeP({ id: 'pv-port', piatti: [riga('Vegan kebab'), riga("Olive di tofu all'ascolana"), riga('Fiori di rapa rossa e crema di anacardi'), riga('Torta salata zucca, gorgonzola e cotognata'),
+        riga('Dhal di cavolfiore e lenticchie rosse'), riga('Sedano rapa tonnato'), riga('Panettone vegano'), riga('Zabaione vegano'), riga('Lasagna di zucca'), riga('Strana cosa', '', 'Dolci'), riga('Kebab', 'Antipasti')] });
+      const t = portateTavola(P).map(([g, ls]) => [nomePortata(g, ls.length), ls.map((l) => l.n)]);
+      const nuovoT = nuovo().tempi.length;
+      return { t, nuovoT };
+    });
+    assert.deepEqual(q.t, [['Antipasti', ["Olive di tofu all'ascolana", 'Fiori di rapa rossa e crema di anacardi', 'Torta salata zucca, gorgonzola e cotognata', 'Sedano rapa tonnato', 'Kebab']],
+      ['Primo', ['Lasagna di zucca']], ['Secondi', ['Vegan kebab', 'Dhal di cavolfiore e lenticchie rosse']], ['Dolci', ['Panettone vegano', 'Zabaione vegano', 'Strana cosa']]]);
+    assert.equal(q.nuovoT, 0, 'preventivi nuovi senza passaggi nelle tempistiche');
   }
   assert.deepEqual(app.errori, []); await app.ctx.close();
 });
