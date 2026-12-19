@@ -33,10 +33,10 @@ V.evento=()=>`<div class="card"><h2>Dati dell'evento <span class="mut small">· 
   ${inp('ospiti','Ospiti adulti','number')}${inp('bambini','Bambini (mezza porzione)','number')}${modo(P)==='ritiro'?'':inp('km','Distanza in km (sola andata)','number')}
   <label class="f">Stato<select class="i" data-f="stato">${STATI.map(s=>`<option ${P.stato===s?'selected':''}>${s}</option>`).join('')}</select></label>
   <label class="f w2">Allergie, intolleranze e richieste speciali<textarea class="i" data-f="allergie" placeholder="es. 2 celiaci, 1 allergia alla frutta a guscio, tavolo bambini">${esc(P.allergie)}</textarea></label></div></div>
-  <div class="card"><h2>Tempistiche</h2><p class="mut small">Giorni e ore rispetto a ${modo(P)==='si'?'data e ora di inizio':modo(P)==='ritiro'?'data e ora del ritiro':'data e ora della consegna'} (−1 = il giorno prima). La ✕ toglie il passaggio.</p>
+  <div class="card"><h2>Tempistiche</h2>${P.tempi.length?`<p class="mut small">Giorni e ore rispetto a ${modo(P)==='si'?'data e ora di inizio':modo(P)==='ritiro'?'data e ora del ritiro':'data e ora della consegna'} (−1 = il giorno prima). La ✕ toglie il passaggio.</p>
   <table class="stack"><thead><tr><th>Fatto</th><th>Passaggio</th><th>Giorni</th><th>Ore</th><th>Quando</th><th></th></tr></thead><tbody>
   ${P.tempi.map((t,i)=>`<tr><td><input type="checkbox" class="ck" data-l="tempi.${i}.ok" ${t.ok?'checked':''} aria-label="Fatto"></td><td>${cell('tempi',i,'t','text','m','Passaggio')}</td><td>${cell('tempi',i,'d','number','s','Giorni')}</td><td>${cell('tempi',i,'h','number','s','Ore')}</td><td class="n" data-o="tq.${i}"></td><td>${delB('tempi',i)}</td></tr>`).join('')}
-  </tbody></table><div class="row top"><button class="b" data-act="addstep">+ Passaggio</button></div></div>`;
+  </tbody></table>`:'<p class="mut small">Nessun passaggio. Se ti serve, aggiungilo con il pulsante qui sotto.</p>'}<div class="row top"><button class="b" data-act="addstep">+ Passaggio</button>${P.tempi.length>1?'<button class="b" data-act="svuotatempi">Togli tutti i passaggi</button>':''}</div></div>`;
 
 function costoBadge(l,x){
   if(x.fonte==='cucina') return '<span class="chip ok" title="Food cost della ricetta nella Cucina">costo Cucina</span>';
@@ -55,7 +55,7 @@ V.menu=()=>{ const r=calcPrev(P); return `<div class="card"><h2>Scegli i piatti<
   <div class="chips">${CATS.map(c=>`<button class="chip ${CF===c?'on':''}" data-act="cf" data-c="${esc(c)}">${c==='tutte'?'Tutte':esc(c.split(',')[0])}</button>`).join('')}</div>
   <div class="res" id="res"></div><div class="row top"><button class="b" data-act="custom">+ Piatto fuori archivio</button><button class="b" data-act="std">Riapplica porzioni standard</button></div></div>
   <div class="card"><h2>Menù del preventivo</h2>${P.piatti.length?`<p class="mut small">Sul preventivo i piatti escono nell'ordine di questa lista (frecce ↑ ↓). Se vuoi dei titoli, scrivi tu il <b>gruppo</b> (es. "Aperitivo", "Dolce"): i piatti senza gruppo stanno in un unico elenco. <button class="b sm" data-act="nogruppi">Togli tutti i gruppi</button></p>
-  <datalist id="gruppi">${[...new Set(P.piatti.map(l=>(l.g||'').trim()).filter(Boolean))].map(g=>`<option value="${esc(g)}">`).join('')}</datalist>
+  <datalist id="gruppi">${[...new Set(['Antipasti','Primi','Secondi','Contorni','Dolci',...P.piatti.map(l=>(l.g||'').trim()).filter(Boolean)])].map(g=>`<option value="${esc(g)}">`).join('')}</datalist>
   <table class="stack"><thead><tr><th>Piatto</th><th>Quantità</th><th>Prezzo</th><th class="n">Da preparare</th><th class="n">Importo</th><th></th></tr></thead><tbody>
   ${P.piatti.map((l,i)=>`<tr><td>${l.src?`<b>${esc(l.n)}</b>`:cell('piatti',i,'n','text','m','Piatto')}<div class="row tiny"><input class="i gr" type="text" list="gruppi" data-l="piatti.${i}.g" value="${esc(l.g||'')}" placeholder="Gruppo (facoltativo)" aria-label="Gruppo">${costoBadge(l,r.pi[i])}</div>${ricSel(l,i)}${alBadge(l,i)}</td>
   <td>${qtaCell(l,i,r)}</td><td>${cell('piatti',i,'p','number','s','Prezzo')} <span class="mut small">${UP[l.u]}</span></td>

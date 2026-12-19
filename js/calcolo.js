@@ -28,7 +28,7 @@ function nuovo(){
   return sanitizeP({id:uid('pv-'),numero:prossimoNumero(),creato:now(),stato:'bozza',tipo:'cena',ora:'20:00',ospiti:'20',bambini:'0',presenti:'si',km:'0',viaggi:'1',eurkm:I.eurkm,
     // la preparazione dei piatti è già nel food cost delle ricette: qui solo il lavoro in più (evento, allestimento, carico)
     staff:[{r:'Cuoco sul posto',n:'1',hp:'0',he:'4',c:I.costoOrario,p:I.prezzoCuoco},{r:'Servizio',n:'1',hp:'0',he:'4',c:I.costoOrario,p:I.prezzoServizio}],
-    fc:I.fc,impr:I.impr,sconto:'0',iva:I.iva,obiettivo:I.obiettivo,dettaglio:'totale',condizioni:I.condizioni,tempi:tempiDi('si')});
+    fc:I.fc,impr:I.impr,sconto:'0',iva:I.iva,obiettivo:I.obiettivo,dettaglio:'totale',condizioni:I.condizioni,tempi:[]}); // dalla 0.6.2 (Giovanni 19/12): niente passaggi già pronti, li aggiunge lui uno per uno
 }
 function stdQ(l,p){ const k=(TIPI[p.tipo]||TIPI.cena)[1]; return l.u==='etto'?String(Math.round((GR[l.c]||100)*k/10)*10):'1'; }
 function lineaDa(it,p){ const l={n:it.n,c:it.cat,src:it.key,u:it.u,p:it.p!=null?String(Math.round(it.p*100)/100):'',rid:it.rid,aid:it.aid,cu:'',m:'',pers:''}; l.q=stdQ(l,p); return l; }

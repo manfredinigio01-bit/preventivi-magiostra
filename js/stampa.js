@@ -88,16 +88,33 @@ async function pdfTavola(box,nome){
     window.__pdf={nome:nome+'.pdf',pagine:pag.length}; toast(`PDF scaricato: ${nome}.pdf (${pag.length} ${pag.length===1?'pagina':'pagine'})`,4000);
   } finally { box.innerHTML=''; box.classList.remove('tavbox'); }
 }
+// portate del menù da tavola: singolare con un solo piatto, plurale con più piatti (solo per le portate classiche; gli altri gruppi restano come scritti)
+const PORTATE=[[/^antipast[oi]$/i,'Antipasto','Antipasti'],[/^prim[oi]( piatt[oi])?$/i,'Primo','Primi'],[/^second[oi]( piatt[oi])?$/i,'Secondo','Secondi'],[/^contorn[oi]$/i,'Contorno','Contorni'],[/^dolc[ei]$/i,'Dolce','Dolci'],[/^dessert$/i,'Dolce','Dolci'],[/^bevand[ae]$/i,'Bevanda','Bevande']];
+function nomePortata(g,n){ const t=(g||'').trim(); const x=PORTATE.find(([re])=>re.test(t)); return x?(n===1?x[1]:x[2]):t; }
+// portata automatica (19/12, Giovanni): solo per i piatti SENZA gruppo scritto a mano, dal nome del piatto; si corregge scrivendo il Gruppo
+const PORT_ORD=['antipasti','primi','secondi','contorni','*','dolci'];
+const PORT_RE=[['dolci',/\b(panettone|pandoro|zabaion|tiramis|biscott|crostat|budin|mousse|gelat|cheesecake|plum ?cake|banana bread|crumble|amarett|muffin|brownie|panna ?cotta|cantucc|pasticcin|dolce|dessert|macedonia|salame di cioccolato|torta (di|al|alle|allo) (cioccolat|carot|castagn|mel|per|frutt|nocciol|mandorl|lim|ricott|ciliegi))/],
+  ['primi',/\b(lasagn|risott|pasta|gnocch|raviol|tortell|cannellon|crespell|zupp|vellutat|minestr|passato|orzotto|farrotto|spaghett|tagliatell|fusill|penne|pizzoccher|cous ?cous|paella|maltagliat|orecchiett)/],
+  ['secondi',/\b(kebab|seitan|burger|polpett|arrost|spezzatin|dhal|dahl|curry|tempeh|nuggets|frittat|cotolett|involtin|scaloppin|brasat|stufat|chili|falafel|parmigiana|bistecc|spiedin)/],
+  ['contorni',/^(patate|pur[eè]|cardi|verdure|spinaci|fagiolini|cicoria|cime di rapa|contorno)/]];
+function portataDi(l){ const g=(l.g||'').trim(); if(g) return g;
+  const n=(l.n||'').toLowerCase(); if(/salat/.test(n)&&!/dolce/.test(n)) return PORT_RE.slice(1).find(([,re])=>re.test(n))?.[0].replace(/^./,c=>c.toUpperCase())||'Antipasti';
+  if(l.c==='Dolci') return 'Dolci';
+  const x=PORT_RE.find(([,re])=>re.test(n)); return x?x[0].replace(/^./,c=>c.toUpperCase()):'Antipasti'; }
+function chiavePortata(g){ const x=PORTATE.find(([re])=>re.test(g.trim())); return x?x[2].toLowerCase():'*'; }
+function portateTavola(p){ const m=new Map(); for(const l of p.piatti){ const g=portataDi(l); const k=chiavePortata(g)==='*'?g:chiavePortata(g); if(!m.has(k)) m.set(k,[g,[]]); m.get(k)[1].push(l); }
+  const pos=k=>{ const i=PORT_ORD.indexOf(k); return i<0?PORT_ORD.indexOf('*'):i; };
+  return [...m.entries()].map(([k,v],i)=>[pos(k),i,v]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(x=>x[2]); }
 function stampaTavola(){
-  const p=P, gr=gruppiMenu(p), nPiatti=p.piatti.length+p.bevande.length+gr.filter(g=>g[0]).length;
+  const p=P, gr=portateTavola(p), nPiatti=p.piatti.length+p.bevande.length+gr.filter(g=>g[0]).length;
   const dimensione=nPiatti>22?'xs':nPiatti>16?'s':nPiatti>10?'m':'';
   const sotto=[p.data?dLungo(p.data).replace(/^\w/,c=>c.toUpperCase()):''].filter(Boolean);
   const menu=`<div class="tav ${dimensione}"><i class="tg t1"></i><i class="tg t2"></i><i class="tg t3"></i><i class="tg t4"></i>
     <div class="tl"><img src="icons/logo-verde.png" alt="La Magiostra"></div>
     <div class="tt">Menù</div>${sotto.length?`<div class="ts">${sotto.map(esc).join('<br>')}</div>`:''}
     <div class="tr"><span></span>✦<span></span></div>
-    <div class="tm">${gr.map(([c,ls])=>`${c?`<h3>${esc(c)}</h3>`:''}${ls.map(l=>`<p>${esc(l.n)}</p>`).join('')}`).join('')||'<p>Menù da definire</p>'}
-    ${p.bevande.length?`<h3>Da bere</h3>${p.bevande.map(l=>`<p>${esc(l.n)}</p>`).join('')}`:''}</div>
+    <div class="tm">${gr.map(([c,ls])=>`${c?`<h3>${esc(nomePortata(c,ls.length))}</h3>`:''}${ls.map(l=>`<p>${esc(l.n)}</p>`).join('')}`).join('')||'<p>Menù da definire</p>'}
+    ${p.bevande.length?`<h3>${p.bevande.length===1?'Bevanda':'Bevande'}</h3>${p.bevande.map(l=>`<p>${esc(l.n)}</p>`).join('')}`:''}</div>
     <div class="tf"><p>Cucina vegetariana e vegana del nostro laboratorio,<br>con materie prime biologiche da produttori di fiducia.</p>
     <p class="tal">Per allergie e intolleranze chiedete al nostro personale.</p><p class="tind">La Magiostra · Via Grado 1, Cremona</p></div></div>`;
   const h=`<div class="tav-fogli"><div class="tav-pag"><div class="tav-meta">${menu}</div><div class="tav-meta">${menu}</div></div></div>`;
