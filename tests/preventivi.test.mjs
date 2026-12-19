@@ -340,6 +340,29 @@ test('dalla 0.3.0: allergeni dei piatti e scheda ingredienti e allergeni', async
   assert.deepEqual(app.errori, []); await app.ctx.close();
 });
 
+test('dalla 0.6.0: menù da tavola A5 su fondo beige, 2 per foglio, niente prezzi', async (t) => {
+  const app = await apriApp(browser, server.url); const pg = app.pagina;
+  const v = await pg.evaluate(() => APP_VERSION); if (v.localeCompare('0.6.0', undefined, { numeric: true }) < 0) { t.skip('versione ' + v); return app.ctx.close(); }
+  const r = await pg.evaluate(() => {
+    const riga = (x) => Object.assign({ c: 'Gastronomia', g: '', u: 'etto', p: '1.8', q: '100', rid: '', aid: '', cu: '', src: '' }, x);
+    P = sanitizeP({ id: 'pv-tav', cliente: 'Famiglia Rossi', data: '2026-12-24', piatti: [riga({ n: 'Crostini al cavolo nero', g: 'Antipasti' }), riga({ n: 'Lasagna di zucca', g: 'Primi' }), riga({ n: 'Panettone vegano', g: 'Dolci' })],
+      bevande: [{ n: 'Vino rosso biologico', q: '6', cu: '', pu: '' }] });
+    PV = emptyPV(); PV.preventivi = [P];
+    sceltaStampa('tavola'); const f = document.querySelector('#antfoglio');
+    const tav = f.querySelector('.tav'), cs = getComputedStyle(tav), rc = tav.getBoundingClientRect(), pag = f.querySelector('.tav-pag').getBoundingClientRect();
+    const out = { n: f.querySelectorAll('.tav').length, pag: f.querySelectorAll('.tav-pag').length, fondo: cs.backgroundColor, euro: f.innerHTML.includes('€'), testo: f.innerText,
+      mm: [rc.width, rc.height, pag.width, pag.height].map((x) => Math.round(x / (96 / 25.4))), largo: f.classList.contains('tav') };
+    chiudiAnteprima(); return out;
+  });
+  assert.equal(r.pag, 1); assert.equal(r.n, 2, 'due menù A5 per foglio');
+  assert.equal(r.fondo, 'rgb(244, 240, 233)', 'fondo beige #F4F0E9');
+  assert.deepEqual(r.mm, [136, 196, 297, 210]); assert.ok(r.largo);
+  assert.equal(r.euro, false, 'nessun prezzo nel menù da tavola');
+  assert.match(r.testo, /Lasagna di zucca/); assert.match(r.testo, /PRIMI/i); assert.match(r.testo, /Vino rosso biologico/); assert.match(r.testo, /24 dicembre 2026/i);
+  assert.doesNotMatch(r.testo, /Famiglia Rossi/, 'il nome del cliente non va sul menù dei commensali');
+  assert.deepEqual(app.errori, []); await app.ctx.close();
+});
+
 test('versione coerente', async () => {
   const v = (await leggiJSON((PERCORSO.includes('prova') ? 'prova/' : '') + 'version.json')).version;
   const app = await apriApp(browser, server.url); assert.equal(await app.pagina.evaluate(() => APP_VERSION), v); await app.ctx.close();
