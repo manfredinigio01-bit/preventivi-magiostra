@@ -358,8 +358,14 @@ test('dalla 0.6.0: menù da tavola A5 su fondo beige, 2 per foglio, niente prezz
   assert.equal(r.fondo, 'rgb(244, 240, 233)', 'fondo beige #F4F0E9');
   assert.deepEqual(r.mm, [136, 196, 297, 210]); assert.ok(r.largo);
   assert.equal(r.euro, false, 'nessun prezzo nel menù da tavola');
-  assert.match(r.testo, /Lasagna di zucca/); assert.match(r.testo, /PRIMI/i); assert.match(r.testo, /Vino rosso biologico/); assert.match(r.testo, /24 dicembre 2026/i);
+  assert.match(r.testo, /Lasagna di zucca/); assert.match(r.testo, /PRIM[OI]/i); assert.match(r.testo, /Vino rosso biologico/); assert.match(r.testo, /24 dicembre 2026/i);
   assert.doesNotMatch(r.testo, /Famiglia Rossi/, 'il nome del cliente non va sul menù dei commensali');
+  if (v.localeCompare('0.6.1', undefined, { numeric: true }) >= 0) {
+    // dalla 0.6.1 (Giovanni 19/12): portate al singolare con un piatto, al plurale con più piatti; "Bevande"
+    const p = await pg.evaluate(() => [nomePortata('Antipasti', 1), nomePortata('antipasto', 3), nomePortata('Primi', 1), nomePortata('Secondo', 2), nomePortata('Dolci', 1), nomePortata('Dolce', 2), nomePortata('Aperitivo', 1)]);
+    assert.deepEqual(p, ['Antipasto', 'Antipasti', 'Primo', 'Secondi', 'Dolce', 'Dolci', 'Aperitivo']);
+    assert.match(r.testo, /ANTIPASTO\n/i); assert.match(r.testo, /BEVANDA\n/i);
+  }
   assert.deepEqual(app.errori, []); await app.ctx.close();
 });
 

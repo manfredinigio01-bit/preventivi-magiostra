@@ -88,6 +88,9 @@ async function pdfTavola(box,nome){
     window.__pdf={nome:nome+'.pdf',pagine:pag.length}; toast(`PDF scaricato: ${nome}.pdf (${pag.length} ${pag.length===1?'pagina':'pagine'})`,4000);
   } finally { box.innerHTML=''; box.classList.remove('tavbox'); }
 }
+// portate del menù da tavola: singolare con un solo piatto, plurale con più piatti (solo per le portate classiche; gli altri gruppi restano come scritti)
+const PORTATE=[[/^antipast[oi]$/i,'Antipasto','Antipasti'],[/^prim[oi]( piatt[oi])?$/i,'Primo','Primi'],[/^second[oi]( piatt[oi])?$/i,'Secondo','Secondi'],[/^contorn[oi]$/i,'Contorno','Contorni'],[/^dolc[ei]$/i,'Dolce','Dolci'],[/^dessert$/i,'Dolce','Dolci'],[/^bevand[ae]$/i,'Bevanda','Bevande']];
+function nomePortata(g,n){ const t=(g||'').trim(); const x=PORTATE.find(([re])=>re.test(t)); return x?(n===1?x[1]:x[2]):t; }
 function stampaTavola(){
   const p=P, gr=gruppiMenu(p), nPiatti=p.piatti.length+p.bevande.length+gr.filter(g=>g[0]).length;
   const dimensione=nPiatti>22?'xs':nPiatti>16?'s':nPiatti>10?'m':'';
@@ -96,8 +99,8 @@ function stampaTavola(){
     <div class="tl"><img src="icons/logo-verde.png" alt="La Magiostra"></div>
     <div class="tt">Menù</div>${sotto.length?`<div class="ts">${sotto.map(esc).join('<br>')}</div>`:''}
     <div class="tr"><span></span>✦<span></span></div>
-    <div class="tm">${gr.map(([c,ls])=>`${c?`<h3>${esc(c)}</h3>`:''}${ls.map(l=>`<p>${esc(l.n)}</p>`).join('')}`).join('')||'<p>Menù da definire</p>'}
-    ${p.bevande.length?`<h3>Da bere</h3>${p.bevande.map(l=>`<p>${esc(l.n)}</p>`).join('')}`:''}</div>
+    <div class="tm">${gr.map(([c,ls])=>`${c?`<h3>${esc(nomePortata(c,ls.length))}</h3>`:''}${ls.map(l=>`<p>${esc(l.n)}</p>`).join('')}`).join('')||'<p>Menù da definire</p>'}
+    ${p.bevande.length?`<h3>${p.bevande.length===1?'Bevanda':'Bevande'}</h3>${p.bevande.map(l=>`<p>${esc(l.n)}</p>`).join('')}`:''}</div>
     <div class="tf"><p>Cucina vegetariana e vegana del nostro laboratorio,<br>con materie prime biologiche da produttori di fiducia.</p>
     <p class="tal">Per allergie e intolleranze chiedete al nostro personale.</p><p class="tind">La Magiostra · Via Grado 1, Cremona</p></div></div>`;
   const h=`<div class="tav-fogli"><div class="tav-pag"><div class="tav-meta">${menu}</div><div class="tav-meta">${menu}</div></div></div>`;
