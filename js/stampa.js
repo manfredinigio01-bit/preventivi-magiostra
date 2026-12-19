@@ -18,7 +18,7 @@ function stampaOra(nome){ const t=document.title; document.title=nome;
 
 /* ANTEPRIMA MODIFICABILE: il foglio a grandezza vera; si clicca sul testo e si corregge.
    Le correzioni valgono solo per questa stampa o questo PDF: i dati del preventivo non cambiano. */
-const FOGLI={cliente:['Preventivo per il cliente',()=>stampaCliente()],cucina:['Foglio per la cucina',()=>stampaCucina()],gestione:['Foglio per noi (costi e margine)',()=>stampaGestione()],allergeni:['Scheda ingredienti e allergeni',()=>stampaAllergeni()],cartellini:['Cartellini per i vassoi',()=>stampaCartellini()]};
+const FOGLI={cliente:['Preventivo per il cliente',()=>stampaCliente()],cucina:['Foglio per la cucina',()=>stampaCucina()],gestione:['Foglio per noi (costi e margine)',()=>stampaGestione()],allergeni:['Scheda ingredienti e allergeni',()=>stampaAllergeni()],cartellini:['Cartellini per i vassoi',()=>stampaCartellini()],tavola:['Menù da tavola (A5, 2 per foglio)',()=>stampaTavola()]};
 let ANT_TIPO='';
 function sceltaStampa(t){ ANT_TIPO=t; STAMPA_MODO='anteprima'; FOGLI[t][1](); }
 function apriAnteprima(html,nome){
@@ -26,7 +26,7 @@ function apriAnteprima(html,nome){
   if(!o){ o=document.createElement('div'); o.id='anteprima'; document.body.appendChild(o); }
   o.innerHTML=`<div class="ant-bar"><b>${esc(FOGLI[ANT_TIPO]?FOGLI[ANT_TIPO][0]:'Anteprima')}</b><span class="mut small">Clicca sul testo per correggerlo. Le correzioni valgono solo per questa stampa.</span>
     <span class="row"><button class="b" data-act="antrifai" title="Torna al foglio come esce dai dati">Annulla correzioni</button><button class="b p big" data-act="antstampa">🖨 Stampa</button><button class="b p big" data-act="antpdf">⬇ Scarica PDF</button><button class="b" data-act="antchiudi" aria-label="Chiudi">✕ Chiudi</button></span></div>
-    <div class="ant-foglio foglio" id="antfoglio" contenteditable="true" spellcheck="true">${html}</div>`;
+    <div class="ant-foglio foglio${ANT_TIPO==='tavola'?' tav':''}" id="antfoglio" contenteditable="true" spellcheck="true">${html}</div>`;
   o.classList.add('on'); document.body.classList.add('ant-aperta'); o.scrollTop=0;
 }
 function chiudiAnteprima(){ const o=$('#anteprima'); if(o){ o.classList.remove('on'); o.innerHTML=''; } document.body.classList.remove('ant-aperta'); }
@@ -46,6 +46,7 @@ async function creaPDF(html,nome){
     await caricaScript('lib/html2canvas.min.js'); await caricaScript('lib/jspdf.umd.min.js');
     let box=$('#pdfbox'); if(!box){ box=document.createElement('div'); box.id='pdfbox'; box.className='foglio'; document.body.appendChild(box); }
     box.innerHTML=html;
+    if(box.querySelector('.tav-pag')) return await pdfTavola(box,nome);
     await Promise.all([...box.querySelectorAll('img')].map(im=>im.complete?0:new Promise(r=>{ im.onload=im.onerror=r; })));
     if(document.fonts&&document.fonts.ready) await document.fonts.ready;
     const SC=2, canvas=await window.html2canvas(box,{scale:SC,backgroundColor:'#ffffff',logging:false,useCORS:false});
@@ -69,6 +70,38 @@ async function creaPDF(html,nome){
     setTimeout(()=>URL.revokeObjectURL(url),60000); box.innerHTML='';
     window.__pdf={nome:nome+'.pdf',pagine:pezzi.length}; toast(`PDF scaricato: ${nome}.pdf (${pezzi.length} ${pezzi.length===1?'pagina':'pagine'})`,4000);
   }catch(e){ toast('PDF non riuscito: '+e.message+'. Usa Stampa → Salva come PDF.',6000); }
+}
+
+// MENÙ DA TAVOLA: fogli A4 orizzontali, ognuno con 2 menù A5 uguali da ritagliare; il PDF ha una pagina per foglio, a tutta pagina
+async function pdfTavola(box,nome){
+  box.classList.add('tavbox');
+  try{
+    const {jsPDF}=window.jspdf; const pdf=new jsPDF({unit:'mm',format:'a4',orientation:'landscape',compress:true});
+    const pag=[...box.querySelectorAll('.tav-pag')];
+    for(let i=0;i<pag.length;i++){
+      const c=await window.html2canvas(pag[i],{scale:2.5,backgroundColor:'#ffffff',logging:false,useCORS:false});
+      if(i) pdf.addPage('a4','landscape'); pdf.addImage(c.toDataURL('image/jpeg',0.93),'JPEG',0,0,297,210);
+    }
+    pdf.setProperties({title:nome,author:'La Magiostra'});
+    const url=URL.createObjectURL(pdf.output('blob')); const a=document.createElement('a'); a.href=url; a.download=nome+'.pdf'; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),60000);
+    window.__pdf={nome:nome+'.pdf',pagine:pag.length}; toast(`PDF scaricato: ${nome}.pdf (${pag.length} ${pag.length===1?'pagina':'pagine'})`,4000);
+  } finally { box.innerHTML=''; box.classList.remove('tavbox'); }
+}
+function stampaTavola(){
+  const p=P, gr=gruppiMenu(p), nPiatti=p.piatti.length+p.bevande.length+gr.filter(g=>g[0]).length;
+  const dimensione=nPiatti>22?'xs':nPiatti>16?'s':nPiatti>10?'m':'';
+  const sotto=[p.data?dLungo(p.data).replace(/^\w/,c=>c.toUpperCase()):''].filter(Boolean);
+  const menu=`<div class="tav ${dimensione}"><i class="tg t1"></i><i class="tg t2"></i><i class="tg t3"></i><i class="tg t4"></i>
+    <div class="tl"><img src="icons/logo-verde.png" alt="La Magiostra"></div>
+    <div class="tt">Menù</div>${sotto.length?`<div class="ts">${sotto.map(esc).join('<br>')}</div>`:''}
+    <div class="tr"><span></span>✦<span></span></div>
+    <div class="tm">${gr.map(([c,ls])=>`${c?`<h3>${esc(c)}</h3>`:''}${ls.map(l=>`<p>${esc(l.n)}</p>`).join('')}`).join('')||'<p>Menù da definire</p>'}
+    ${p.bevande.length?`<h3>Da bere</h3>${p.bevande.map(l=>`<p>${esc(l.n)}</p>`).join('')}`:''}</div>
+    <div class="tf"><p>Cucina vegetariana e vegana del nostro laboratorio,<br>con materie prime biologiche da produttori di fiducia.</p>
+    <p class="tal">Per allergie e intolleranze chiedete al nostro personale.</p><p class="tind">La Magiostra · Via Grado 1, Cremona</p></div></div>`;
+  const h=`<div class="tav-fogli"><div class="tav-pag"><div class="tav-meta">${menu}</div><div class="tav-meta">${menu}</div></div></div>`;
+  stampaHTML(h,`Menù tavola ${p.numero} ${p.cliente||''}`);
 }
 
 // gruppi del menù decisi da Giovanni (campo g del piatto), nell'ordine in cui compaiono; nessun gruppo = un unico elenco
