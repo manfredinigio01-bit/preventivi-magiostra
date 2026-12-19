@@ -116,7 +116,7 @@ function stampaTavola(){
     <div class="tm">${gr.map(([c,ls])=>`${c?`<h3>${esc(nomePortata(c,ls.length))}</h3>`:''}${ls.map(l=>`<p>${esc(l.n)}</p>`).join('')}`).join('')||'<p>Menù da definire</p>'}
     ${p.bevande.length?`<h3>${p.bevande.length===1?'Bevanda':'Bevande'}</h3>${p.bevande.map(l=>`<p>${esc(l.n)}</p>`).join('')}`:''}</div>
     <div class="tf"><p>Cucina vegetariana e vegana del nostro laboratorio,<br>con materie prime biologiche da produttori di fiducia.</p>
-    <p class="tal">Per allergie e intolleranze chiedete al nostro personale.</p><p class="tind">La Magiostra · Via Grado 1, Cremona</p></div></div>`;
+    <p class="tind">La Magiostra · Via Grado 1, Cremona</p></div></div>`;
   const h=`<div class="tav-fogli"><div class="tav-pag"><div class="tav-meta">${menu}</div><div class="tav-meta">${menu}</div></div></div>`;
   stampaHTML(h,`Menù tavola ${p.numero} ${p.cliente||''}`);
 }
