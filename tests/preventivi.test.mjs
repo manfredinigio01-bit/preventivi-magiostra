@@ -385,6 +385,21 @@ test('dalla 0.6.0: menù da tavola A5 su fondo beige, 2 per foglio, niente prezz
   assert.deepEqual(app.errori, []); await app.ctx.close();
 });
 
+test('dalla 0.6.4: date vere delle modifiche e allergeni entrati dopo la conferma', async (t) => {
+  const app = await apriApp(browser, server.url); const pg = app.pagina;
+  const v = await pg.evaluate(() => APP_VERSION); if (v.localeCompare('0.6.4', undefined, { numeric: true }) < 0) { t.skip('versione ' + v); return app.ctx.close(); }
+  const r = await pg.evaluate((d) => {
+    const T = 1798000000000, a = sanitizePV({ preventivi: [{ id: 'pv-1', cliente: 'vecchio', updatedAt: T, creato: T }] }), b = sanitizePV({ preventivi: [{ id: 'pv-1', cliente: 'nuovo', updatedAt: T + 1 }] });
+    const c = JSON.parse(JSON.stringify(d)), base = c.ricette.find((x) => x.id === 'r-base'); base.allergeniK = ['glutine']; base.allergeniOk = 1;
+    const prova = () => { S = sanitizeCuc(c); reindex(); const x = alDi({ n: 'x', src: 'r:r-base', al: [] }); return [x.stato, x.nuovi || []]; };
+    const uno = prova(); base.righe.push({ ing: null, ric: null, nome: 'Sedano', dose: 1 }); const due = prova(); base.allergeniNo = ['sedano']; const tre = prova();
+    return { ts: a.preventivi[0].updatedAt, cr: a.preventivi[0].creato, v1: mergePV(a, b).preventivi[0].cliente, v2: mergePV(b, a).preventivi[0].cliente, uno, due, tre };
+  }, dati);
+  assert.equal(r.ts, 1798000000000); assert.equal(r.cr, 1798000000000); assert.equal(r.v1, 'nuovo'); assert.equal(r.v2, 'nuovo', 'la versione vecchia online ha vinto');
+  assert.deepEqual([r.uno, r.due, r.tre], [['cucina', []], ['verifica', ['sedano']], ['cucina', []]]);
+  assert.deepEqual(app.errori, []); await app.ctx.close();
+});
+
 test('versione coerente', async () => {
   const v = (await leggiJSON((PERCORSO.includes('prova') ? 'prova/' : '') + 'version.json')).version;
   const app = await apriApp(browser, server.url); assert.equal(await app.pagina.evaluate(() => APP_VERSION), v); await app.ctx.close();

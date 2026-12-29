@@ -13,6 +13,9 @@ let dirty=false, syncing=false, pending=false;
 /* ===================== PREVENTIVI: pulizia e unione ===================== */
 const str=(v,max=4000)=>String(v??'').slice(0,max);
 const nn=(v,min=-1e9,max=1e9)=>{ const n=num(v); return n==null?null:Math.min(max,Math.max(min,n)); };
+// date delle modifiche in millesimi di secondo: il limite di nn() (un miliardo) le schiacciava tutte allo stesso valore,
+// così non si capiva più quale modifica era la più recente e l'archivio veniva riscritto uguale a ogni giro (corretto il 29/12/2026)
+const dataMod=v=>nn(v,0,9e15)||0;
 const okid=(v,p)=>ID_OK.test(String(v||''))?String(v):uid(p);
 const TIPI={cena:['Cena servita',1],buffet:['Buffet / aperitivo',.6],catering:['Catering in consegna',.8],evento:['Evento / festa',.7]};
 const STATI=['bozza','inviato','confermato','fatto','perso'];
@@ -25,7 +28,7 @@ const nstr=v=>v==null?'':str(v,20);
 function emptyPV(){ return {version:1,updatedAt:0,preventivi:[],impostazioni:sanitizeImp(null)}; }
 function sanitizeImp(m){
   m=m&&typeof m==='object'?m:{}; const d=IMP_DEF();
-  const o={updatedAt:nn(m.updatedAt,0)||0};
+  const o={updatedAt:dataMod(m.updatedAt)};
   for(const k of ['costoOrario','prezzoCuoco','prezzoServizio','eurkm','iva','impr','fc','obiettivo']) o[k]=m[k]!=null&&String(m[k]).trim()!==''?nstr(m[k]):d[k];
   o.condizioni=typeof m.condizioni==='string'?str(m.condizioni,3000):d.condizioni;
   o.attrezzatura=(Array.isArray(m.attrezzatura)?m.attrezzatura:d.attrezzatura).slice(0,80).map(a=>({n:str(a.n,120),f:FONTI.includes(a.f)?a.f:'nostra',c:nstr(a.c),p:nstr(a.p)})).filter(a=>a.n);
@@ -35,7 +38,7 @@ function sanitizeImp(m){
 function sanitizeP(p){
   p=p&&typeof p==='object'?p:{};
   const arr=(a,n)=>(Array.isArray(a)?a:[]).slice(0,n);
-  return {id:okid(p.id,'pv-'),numero:str(p.numero,20),creato:nn(p.creato,0)||now(),updatedAt:nn(p.updatedAt,0)||0,deleted:!!p.deleted,
+  return {id:okid(p.id,'pv-'),numero:str(p.numero,20),creato:dataMod(p.creato)||now(),updatedAt:dataMod(p.updatedAt),deleted:!!p.deleted,
     stato:STATI.includes(p.stato)?p.stato:'bozza',cliente:str(p.cliente,120),telefono:str(p.telefono,40),email:str(p.email,120),
     tipo:TIPI[p.tipo]?p.tipo:'cena',data:/^\d{4}-\d{2}-\d{2}$/.test(p.data||'')?p.data:'',ora:/^\d{2}:\d{2}$/.test(p.ora||'')?p.ora:'',luogo:str(p.luogo,200),
     km:nstr(p.km),ospiti:nstr(p.ospiti),bambini:nstr(p.bambini),presenti:modo(p),oraConsegna:/^\d{2}:\d{2}$/.test(p.oraConsegna||'')?p.oraConsegna:'',allergie:str(p.allergie,1500),
@@ -47,7 +50,7 @@ function sanitizeP(p){
     viaggi:nstr(p.viaggi),eurkm:nstr(p.eurkm),fc:nstr(p.fc),impr:nstr(p.impr),sconto:nstr(p.sconto),iva:nstr(p.iva),obiettivo:nstr(p.obiettivo),
     dettaglio:p.dettaglio==='voci'?'voci':'totale',appunti:str(p.appunti,6000),condizioni:str(p.condizioni,3000)};
 }
-function sanitizePV(D){ const o=emptyPV(); if(!D||typeof D!=='object') return o; o.preventivi=(Array.isArray(D.preventivi)?D.preventivi:[]).slice(0,5000).map(sanitizeP); o.impostazioni=sanitizeImp(D.impostazioni); o.updatedAt=nn(D.updatedAt,0)||0; return o; }
+function sanitizePV(D){ const o=emptyPV(); if(!D||typeof D!=='object') return o; o.preventivi=(Array.isArray(D.preventivi)?D.preventivi:[]).slice(0,5000).map(sanitizeP); o.impostazioni=sanitizeImp(D.impostazioni); o.updatedAt=dataMod(D.updatedAt); return o; }
 function mergePV(a,b){ // b = archivio online: a parità vince b
   const m=new Map(); for(const x of a.preventivi) m.set(x.id,x); for(const y of b.preventivi){ const x=m.get(y.id); if(!x||(y.updatedAt||0)>=(x.updatedAt||0)) m.set(y.id,y); }
   const ia=a.impostazioni||sanitizeImp(null), ib=b.impostazioni||sanitizeImp(null);
