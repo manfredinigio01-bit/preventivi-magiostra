@@ -38,7 +38,7 @@ Storico completo di versioni e dettagli: `STORIA.md` (aprirlo solo se serve capi
 - Preventivi nuovi senza passaggi nelle tempistiche (`tempi:[]`).
 
 ## Allergeni
-- Per ogni piatto (`alDi`): 1) ricetta della Cucina da cui viene (`src`, MAI la `rid` del costo) con allergeni confermati → valgono quelli; 2) segnati a mano nel preventivo (`l.al`, `l.alOk`, `l.ingr`); 3) "da verificare".
+- Per ogni piatto (`alDi`): 1) ricetta della Cucina da cui viene (`src`, MAI la `rid` del costo) con allergeni confermati → valgono quelli (dalla 0.6.4: "da verificare" se `alNuovi` trova un allergene entrato dopo la conferma); 2) segnati a mano nel preventivo (`l.al`, `l.alOk`, `l.ingr`); 3) "da verificare".
 - Scheda ingredienti e allergeni nel formato SICIM; cartellini per i vassoi solo nome + allergeni; nota tracce da `parametri.allergeniLab`. Niente prezzi (test).
 
 ## Stampa e PDF

@@ -29,9 +29,21 @@ function ingTesto(r,stack){
     return n+(i&&i.composizione?' ('+String(i.composizione).replace(/\*/g,'').replace(/\s+/g,' ').trim()+')':'');
   }).join(', ');
 }
+// allergeni che risultano dagli ingredienti di adesso, come allerAuto() della Cucina (le basi confermate valgono come confermate)
+function alAuto(r,stack){
+  stack=stack||new Set([r.id]); const k=new Set();
+  for(const x of r.righe||[]){ if(!x||!x.nome) continue;
+    if(x.ric){ const b=getR(x.ric); if(!b||stack.has(b.id)) continue; const st=new Set(stack); st.add(b.id);
+      (num(b.allergeniOk)?(b.allergeniK||[]):alAuto(b,st)).forEach(y=>k.add(y)); continue; }
+    const i=x.ing?IMAP.get(x.ing):null; alScan(((i&&i.nomeEtichetta)||x.nome)+' '+((i&&i.composizione)||'')).forEach(y=>k.add(y)); }
+  return [...k];
+}
+// ricetta confermata, ma poi è entrato un ingrediente con un allergene in più: la conferma non vale finché non la rifà nella Cucina
+const alNuovi=r=>alAuto(r).filter(k=>!(r.allergeniK||[]).includes(k)&&!(r.allergeniNo||[]).includes(k));
 // allergeni di un piatto: {stato:'cucina'|'mano'|'verifica', k:[], nota, ingr, r}
 function alDi(l){
   const r=ricDiPiatto(l), ingR=r?ingTesto(r):'';
+  if(r&&num(r.allergeniOk)){ const nuovi=alNuovi(r); if(nuovi.length) return {stato:'verifica',k:[],nuovi,nota:'',ingr:ingR||l.ingr||'',r}; }
   if(r&&num(r.allergeniOk)) return {stato:'cucina',k:alOrd(r.allergeniK),nota:String(r.allergeni||''),ingr:ingR||l.ingr||'',r};
   if(l.alOk) return {stato:'mano',k:alOrd(l.al),nota:'',ingr:l.ingr||ingR,r};
   return {stato:'verifica',k:[],nota:'',ingr:l.ingr||ingR,r};
@@ -41,7 +53,7 @@ function alBadge(l,i){
   const a=alDi(l);
   if(a.stato==='cucina') return `<div class="alr"><span class="chip ok" title="Confermati nella Cucina">allergeni Cucina</span> ${a.k.length?esc(alNomi(a.k)):'<span class="mut">nessuno dei 14</span>'}</div>`;
   if(a.stato==='mano') return `<div class="alr"><span class="chip" title="Segnati in questo preventivo">allergeni a mano</span> ${a.k.length?esc(alNomi(a.k)):'<span class="mut">nessuno dei 14</span>'} <button class="b sm x" data-act="aldlg" data-i="${i}">Cambia</button></div>`;
-  return `<div class="alr"><span class="chip r">allergeni da verificare</span>${a.r?' <span class="mut small">confermali nella ricetta della Cucina, oppure</span>':''} <button class="b sm" data-act="aldlg" data-i="${i}">Segna allergeni…</button></div>`;
+  return `<div class="alr"><span class="chip r">allergeni da verificare</span>${a.nuovi?` <span class="small">nella Cucina la ricetta è cambiata: ora risulta anche <b>${esc(alNomi(a.nuovi))}</b></span>`:''}${a.r?' <span class="mut small">confermali nella ricetta della Cucina, oppure</span>':''} <button class="b sm" data-act="aldlg" data-i="${i}">Segna allergeni…</button></div>`;
 }
 function alDialog(i){
   const l=P.piatti[i]; if(!l) return; const a=alDi(l);
@@ -68,7 +80,7 @@ const AL_PAROLE={glutine:['grano duro','grano tenero','grano','farina tipo 00','
  sedano:['sedano rapa','sedano'],senape:['senape'],sesamo:['sesamo','tahina','tahin','gomasio'],
  solfiti:['anidride solforosa','solfiti','solfito','metabisolfito','vino','vino rosso','vino bianco','aceto di vino','aceto balsamico','marsala'],lupini:['lupini','lupino'],
  molluschi:['molluschi','cozze','vongole','calamari','calamaro','polpo','seppia','seppie','ostriche']};
-const AL_ESCLUSE=['latte di cocco','latte di riso','latte di soia','latte di mandorla','latte di mandorle','latte di avena','latte di nocciola','latte di nocciole','latte di anacardi','latte vegetale','latte di canapa','latte di miglio','latte di farro','burro di cacao','burro di karité','burro di arachidi','burro di mandorle','burro vegetale','burro di cocco','burro di nocciole','panna vegetale','panna di soia','panna di cocco','panna di riso','panna di avena','panna di mandorle','formaggio vegetale','formaggio vegano','formaggi vegetali','yogurt di soia','yogurt di soya','yogurt vegetale','yogurt di cocco','noce moscata','noce di cocco','noci di cocco','semola di riso','semola di mais','grano saraceno','farina di grano saraceno','burro di anacardi'];
+const AL_ESCLUSE=['latte di cocco','latte di riso','latte di soia','latte di mandorla','latte di mandorle','latte di avena','latte di nocciola','latte di nocciole','latte di anacardi','latte vegetale','latte di canapa','latte di miglio','latte di farro','burro di cacao','burro di karité','burro di arachidi','burro di mandorle','burro vegetale','burro di cocco','burro di nocciole','panna vegetale','panna di soia','panna di cocco','panna di riso','panna di avena','panna di mandorle','formaggio vegetale','formaggio vegano','formaggi vegetali','yogurt di soia','yogurt di soya','yogurt vegetale','yogurt di cocco','noce moscata','noce di cocco','noci di cocco','semola di riso','semola di mais','grano saraceno','farina di grano saraceno','burro di anacardi','burro di karitè','burro di karite','yogurt di anacardi','latte di soya','crema di soia','crema di soya'];
 const reEsc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 const AL_RE_P=new RegExp('(?<!\\p{L})('+Object.values(AL_PAROLE).flat().sort((a,b)=>b.length-a.length).map(reEsc).join('|')+')(?!\\p{L})','giu');
 const AL_RE_X=new RegExp('(?<!\\p{L})('+AL_ESCLUSE.map(reEsc).join('|')+')(?!\\p{L})','giu');
@@ -81,6 +93,15 @@ function alEvid(t){
   let out='', da=0; AL_RE_P.lastIndex=0;
   while((m=AL_RE_P.exec(s))){ const a=m.index,b=a+m[1].length; if(prot.some(([x,y])=>a<y&&b>x)) continue; out+=esc(s.slice(da,a))+'<b>'+esc(m[1].toUpperCase())+'</b>'; da=b; }
   return out+esc(s.slice(da));
+}
+// chiavi degli allergeni trovati in un testo; le tracce dichiarate dai fornitori non sono ingredienti (come allerScan della Cucina)
+const AL_P2K={}; for(const k in AL_PAROLE) AL_PAROLE[k].forEach(w=>AL_P2K[w]=k);
+const AL_RE_TR=/(?:^|[\s,;.(\-–])(?:pu[oò]'?|potrebbe)\s+contenere\b[^.;)]*|(?:^|[\s,;.(\-–])(?:eventuali\s+|possibili\s+)?tracce\s+di\b[^.;)]*/giu;
+function alScan(t){
+  const s=String(t||'').replace(/\*/g,'').replace(AL_RE_TR,' '), out=new Set(), prot=[]; let m;
+  AL_RE_X.lastIndex=0; while((m=AL_RE_X.exec(s))){ const ph=m[1].toLowerCase(); const fw=ph.startsWith('farina di grano saraceno')?'farina di grano':ph.startsWith('grano saraceno')?'grano':ph.split(' ')[0]; prot.push([m.index,m.index+fw.length]); }
+  AL_RE_P.lastIndex=0; while((m=AL_RE_P.exec(s))){ const a=m.index,b=a+m[1].length; if(!prot.some(([x,y])=>a<y&&b>x)) out.add(AL_P2K[m[1].toLowerCase()]); }
+  return out;
 }
 const AL_CORTO={solfiti:'Solfiti',sesamo:'Sesamo'};
 const alMaiu=ks=>alOrd(ks).map(k=>(AL_CORTO[k]||AL_NOME[k]).toUpperCase()).join(' · ');
